@@ -6,6 +6,7 @@
 #       [--robot-speed N] [--robot-pitch N] [--robot-metal N]
 #       [--save FILE] [--no-play]
 import argparse
+import base64
 import asyncio
 import json
 import time
@@ -196,6 +197,94 @@ def find_voice(voices, value):
     return match
 
 
+def _powershell_command(script):
+    encoded = base64.b64encode(script.encode("utf-16le")).decode("ascii")
+    return ["powershell.exe", "-NoProfile", "-NonInteractive", "-EncodedCommand", encoded]
+
+
+def _ps_value(value):
+    encoded = base64.b64encode(str(value).encode("utf-8")).decode("ascii")
+    return f"[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{encoded}'))"
+
+
+def windows_synth_command(text, voice, out_path, rate=0, volume=0):
+    script = ("$ErrorActionPreference = 'Stop'; Add-Type -AssemblyName System.Speech; "
+              "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
+              f"try {{ $s.SelectVoice({_ps_value(voice)}); "
+              f"$s.Rate = {max(-10, min(10, round(int(rate) / 10)))}; "
+              f"$s.Volume = {max(0, min(100, 100 + int(volume)))}; "
+              f"$s.SetOutputToWaveFile({_ps_value(out_path)}); "
+              f"$s.Speak({_ps_value(text)}); }} finally {{ $s.Dispose() }}")
+    return _powershell_command(script)
+
+
+def _windows_voices():
+    if not sys.platform.startswith("win"):
+        return []
+    script = ("$ErrorActionPreference = 'Stop'; Add-Type -AssemblyName System.Speech; "
+              "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
+              "try { @($s.GetInstalledVoices() | Where-Object { $_.Enabled } | "
+              "ForEach-Object { @{ Name=$_.VoiceInfo.Name; "
+              "Culture=$_.VoiceInfo.Culture.Name; Gender=$_.VoiceInfo.Gender.ToString() } }) "
+              "| ConvertTo-Json -Compress } finally { $s.Dispose() }")
+    try:
+        result = _run(_powershell_command(script), timeout=20)
+        if result.returncode:
+            return []
+        data = json.loads(result.stdout.lstrip("\ufeff"))
+        if isinstance(data, dict):
+            data = [data]
+        return [{"id": v["Name"], "label": f"{v['Name']} — {v['Culture']}",
+                 "language": v["Culture"].split("-")[0], "locale": v["Culture"],
+                 "gender": v["Gender"], "engine": "windows"} for v in data]
+    except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired):
+        return []
+
+
+def _espeak_voices():
+    original = {"label": ROBOT_VOICE, "id": ROBOT_VOICE, "gender": "Robot", "engine": "robot"}
+    try:
+        voices = _run([espeak_bin(), "--voices"], env=_espeak_env(), timeout=20)
+        variants = _run([espeak_bin(), "--voices=variant"], env=_espeak_env(), timeout=20)
+        if voices.returncode or variants.returncode:
+            return [original]
+        def rows(output):
+            return [parts for line in output.splitlines()[1:]
+                    if len(parts := line.split()) >= 5]
+        bases = [row for row in rows(voices.stdout) if row[1] != "variant"]
+        variants = [(row[4].removeprefix("!v/"), row[3]) for row in rows(variants.stdout)
+                    if row[4].startswith("!v/")]
+        result = [original]
+        for row in bases:
+            language, name, voice_id = row[1], row[3], row[4]
+            for suffix, variant in [("", "")] + variants:
+                identifier = voice_id + ("+" + suffix if suffix else "")
+                result.append({"id": identifier, "label": f"{name} ({language})" +
+                               (f" — {variant}" if variant else ""),
+                               "language": language, "gender": row[2], "engine": "robot"})
+        return result
+    except (OSError, subprocess.TimeoutExpired):
+        return [original]
+
+
+def windows_synth(text, voice, rate, volume, out_path):
+    if not sys.platform.startswith("win"):
+        raise RuntimeError("Windows voices are only available on Windows")
+    raw = out_path + ".raw.wav"
+    try:
+        result = _run(windows_synth_command(text, voice, raw, rate, volume), timeout=120)
+        if result.returncode:
+            raise RuntimeError(result.stderr or "Windows speech synthesis failed")
+        result = _run([ffmpeg_bin(), "-y", "-i", raw, "-ar", str(SAMPLE_RATE),
+                       "-ac", "2", out_path])
+        if result.returncode:
+            raise RuntimeError(result.stderr or "Audio conversion failed")
+        return out_path
+    finally:
+        if os.path.exists(raw):
+            os.remove(raw)
+
+
 def list_voices(engine="edge", config_dir=None):
     """Return the list of available voices for the given engine."""
     if engine == "edge":
@@ -211,7 +300,9 @@ def list_voices(engine="edge", config_dir=None):
             {"label": "🌐 Google TTS — English UK (en-uk)", "id": "en-uk", "gender": "—", "engine": "gtts"},
         ]
     elif engine == "robot":
-        return [{"label": ROBOT_VOICE, "id": ROBOT_VOICE, "gender": "Robot", "engine": "robot"}]
+        return _espeak_voices()
+    elif engine == "windows":
+        return _windows_voices()
     return []
 
 
@@ -257,7 +348,7 @@ def gtts_synth(text, lang, slow, out_path):
         lambda p: gTTS(text=text, lang=lang, slow=slow).save(p), out_path)
 
 
-def robot_synth(text, speed, pitch, volume, metal, out_path):
+def robot_synth(text, speed, pitch, volume, metal, out_path, voice=ROBOT_VOICE):
     """Synthesize with espeak-ng + ffmpeg effects (metallic robot voice)."""
     ext = os.path.splitext(out_path)[1].lower()
     final = out_path if ext == ".wav" else out_path + ".wav"
@@ -266,7 +357,7 @@ def robot_synth(text, speed, pitch, volume, metal, out_path):
     pitch = max(1, min(99, int(pitch)))
     metal = max(0.0, min(1.0, float(metal)))
 
-    _run([espeak_bin(), "-v", "es+m1", "-p", str(pitch), "-s", str(speed),
+    _run([espeak_bin(), "-v", "es+m1" if voice == ROBOT_VOICE else voice, "-p", str(pitch), "-s", str(speed),
           "-a", "150", "-g", "12", "-w", raw, "--", text],
          env=_espeak_env())
 
@@ -420,7 +511,9 @@ def play_wav(wav_path, escuchar=True, hay_virtual=True):
 def synthesize(text, engine, args, out_path):
     if engine == "robot":
         return robot_synth(text, args.robot_speed, args.robot_pitch,
-                           args.volume, args.robot_metal, out_path)
+                           args.volume, args.robot_metal, out_path, getattr(args, "voice", ROBOT_VOICE))
+    elif engine == "windows":
+        return windows_synth(text, args.voice, args.rate, args.volume, out_path)
     elif engine == "gtts":
         return gtts_synth(text, args.lang, args.slow, out_path)
     return edge_synth(text, args.voice, args.rate, args.pitch, args.volume,
@@ -430,7 +523,7 @@ def synthesize(text, engine, args, out_path):
 def main():
     ap = argparse.ArgumentParser(description="MultiVoice speech engine")
     ap.add_argument("text", help="Text to speak")
-    ap.add_argument("--engine", choices=["edge", "gtts", "robot"], default="edge")
+    ap.add_argument("--engine", choices=["edge", "gtts", "robot", "windows"], default="edge")
     ap.add_argument("--voice", default="es-MX-JorgeNeural")
     ap.add_argument("--lang", default="es", help="Language code for gTTS (es, en, etc.)")
     ap.add_argument("--slow", action="store_true", help="Slow speech for gTTS")
@@ -443,6 +536,8 @@ def main():
     ap.add_argument("--save", default=None, help="Save to a file and exit")
     ap.add_argument("--no-play", action="store_true", help="Do not play")
     args = ap.parse_args()
+    if args.engine == "robot" and args.voice == "es-MX-JorgeNeural":
+        args.voice = ROBOT_VOICE
 
     if args.save:
         synthesize(args.text, args.engine, args, args.save)

@@ -3,6 +3,7 @@
 Estilo Discord: columna de secciones a la izquierda, contenido a la derecha.
 Todos los colores salen de la paleta del tema (`self._col`).
 """
+import sys
 import tkinter as tk
 
 import customtkinter as ctk
@@ -14,6 +15,8 @@ from idioma import t
 
 ENGINES = {"edge": "Microsoft Edge", "gtts": "Google TTS",
            "robot": "Sonido robot"}
+if sys.platform.startswith("win"):
+    ENGINES["windows"] = "Windows voices"
 # Las claves identifican la sección; el texto mostrado sale de `_titulo_seccion`.
 SECCIONES = ("General", "Audio", "Sonido robot", "Atajos")
 

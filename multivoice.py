@@ -826,7 +826,7 @@ class TTSApp(AjustesMixin, BibliotecaMixin, ColaMixin, PerfilesMixin,
             metal = float(self.metal_slider.get()) / 100.0
             opts = {
                 "robot_speed": speed, "robot_pitch": rpitch,
-                "volume": volume, "robot_metal": metal,
+                "volume": volume, "robot_metal": metal, "voice": voice["id"],
             }
             return {"text": text, "engine": "robot", "opts": opts,
                     "widget": widget, "clear_after": clear_after}
@@ -837,7 +837,7 @@ class TTSApp(AjustesMixin, BibliotecaMixin, ColaMixin, PerfilesMixin,
         # edge by default
         opts = {"voice": voice["id"], "rate": rate, "pitch": pitch,
                 "volume": volume}
-        return {"text": text, "engine": "edge", "opts": opts,
+        return {"text": text, "engine": engine, "opts": opts,
                 "widget": widget, "clear_after": clear_after}
 
     # ---------- Acciones ----------
@@ -884,7 +884,7 @@ class TTSApp(AjustesMixin, BibliotecaMixin, ColaMixin, PerfilesMixin,
                 return
             job = self.build_job(text)
         text = job["text"]
-        ext = "wav" if job["engine"] == "robot" else "mp3"
+        ext = "wav" if job["engine"] in ("robot", "windows") else "mp3"
 
         if auto:
             # Auto-save to library folder with timestamp

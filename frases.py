@@ -176,13 +176,13 @@ def job_desde_perfil(texto, perfil):
     if engine == "robot":
         opts = {"robot_speed": max(40, min(450, round(80 + (rate + 50) * 1.1))),
                 "robot_pitch": max(1, min(99, round(30 + pitch * 0.6))),
-                "volume": volume, "robot_metal": perfil["metal"] / 100.0}
-        label = ROBOT_VOICE
+                "volume": volume, "robot_metal": perfil["metal"] / 100.0,
+                "voice": voz["id"] if voz else ROBOT_VOICE}
+        label = voz["label"] if voz else ROBOT_VOICE
     elif engine == "gtts":
         opts = {"lang": voz["id"], "slow": False}
         label = voz["label"]
     else:
-        engine = "edge"
         opts = {"voice": voz["id"], "rate": rate, "pitch": pitch,
                 "volume": volume}
         label = voz["label"]
