@@ -513,7 +513,7 @@ def plan_salidas(linux, hay_virtual, escuchar):
     return salidas
 
 
-def play_wav(wav_path, escuchar=True, hay_virtual=True):
+def play_wav(wav_path, escuchar=True, hay_virtual=True, local_only=False):
     """Play the audio.
 
     Linux: to the virtual microphone (if it exists) and, if `escuchar`, to
@@ -522,7 +522,7 @@ def play_wav(wav_path, escuchar=True, hay_virtual=True):
     """
     if sys.platform.startswith("linux"):
         procs = []
-        for salida in plan_salidas(True, hay_virtual, escuchar):
+        for salida in (["normal"] if local_only else plan_salidas(True, hay_virtual, escuchar)):
             if salida == "virtual":
                 target = "virtual-sink"
             else:
@@ -535,7 +535,7 @@ def play_wav(wav_path, escuchar=True, hay_virtual=True):
         return procs
 
     players = []
-    virtual = find_virtual_output()
+    virtual = None if local_only else find_virtual_output()
     for salida in plan_salidas(False, virtual is not None, escuchar):
         players.append(_SdPlayer(wav_path, virtual[0] if salida == "virtual"
                                  else None))
@@ -543,6 +543,17 @@ def play_wav(wav_path, escuchar=True, hay_virtual=True):
 
 
 def synthesize(text, engine, args, out_path):
+    import efectos
+    chain = efectos.cadena(getattr(args, "efectos", []))
+    if chain:
+        with tempfile.TemporaryDirectory(prefix="multivoice-effects-") as tmp:
+            raw = _synthesize_raw(text, engine, args, os.path.join(tmp, "speech.wav"))
+            filters = chain + (",loudnorm=I=-16:TP=-1.5:LRA=11" if getattr(args, "normalize", True) else "")
+            result = _run([ffmpeg_bin(), "-y", "-i", raw, "-af", filters,
+                           "-ar", str(SAMPLE_RATE), "-ac", "2", out_path], timeout=120)
+            if result.returncode:
+                raise RuntimeError(result.stderr or t("Audio conversion failed"))
+            return out_path
     if not getattr(args, "normalize", True):
         return _synthesize_raw(text, engine, args, out_path)
     with tempfile.TemporaryDirectory(prefix="multivoice-normalize-") as tmp:

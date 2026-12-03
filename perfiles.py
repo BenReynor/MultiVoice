@@ -8,6 +8,7 @@ import copy
 
 import customtkinter as ctk
 
+import efectos
 from idioma import t
 
 CAMPOS = ("engine", "voice", "rate", "pitch", "volume", "metal")
@@ -48,6 +49,8 @@ def normalizar(datos):
         "volume": _entero(datos.get("volume"), 0, -50, 50),
         "metal": _entero(datos.get("metal"), 0, 0, 100),
     }
+    if "efectos" in datos:
+        resultado["efectos"] = efectos.normalizar(datos["efectos"])
     if isinstance(datos.get("push_to_talk_key"), str):
         resultado["push_to_talk_key"] = datos["push_to_talk_key"].strip()
     return resultado
@@ -72,7 +75,7 @@ def nombres(cfg):
 def cargar(cfg, nombre):
     """Copia del perfil, o None si no existe."""
     p = asegurar(cfg).get(nombre)
-    return dict(p) if p else None
+    return copy.deepcopy(p) if p else None
 
 
 def guardar(cfg, nombre, datos):
@@ -133,7 +136,17 @@ class PerfilesMixin:
         self._reg(self.lbl_profile,
                   lambda w: w.configure(text_color=self._col("--text")))
         self._reg(self.profile_menu, self._paint_menu)
+        self.voice_lab_button = self._btn(parent, t("Voice lab"), self.open_voice_lab)
+        self.voice_lab_button.pack(side="left", padx=(6, 0))
         self._refresh_profiles()
+
+    def open_voice_lab(self):
+        from voice_lab import VoiceLab
+        lab = getattr(self, "voice_lab", None)
+        if lab and lab.win and lab.win.winfo_exists():
+            lab.win.lift()
+            return
+        self.voice_lab = VoiceLab(self)
 
     def _refresh_profiles(self):
         activo = self.cfg.get("active_profile", "")
@@ -143,13 +156,15 @@ class PerfilesMixin:
 
     def _profile_snapshot(self):
         v = self.current_voice()
+        anterior = cargar(self.cfg, self.cfg.get("active_profile", "")) or {}
         return {
+            **({"efectos": anterior["efectos"]} if "efectos" in anterior else {}),
             "engine": self.current_engine, "voice": v["label"],
             "rate": self.sliders["rate"].get(),
             "pitch": self.sliders["pitch"].get(),
             "volume": self.sliders["volume"].get(),
             "metal": self.metal_slider.get(),
-            "push_to_talk_key": (cargar(self.cfg, self.cfg.get("active_profile", "")) or {}).get("push_to_talk_key", ""),  # noqa: E501
+            "push_to_talk_key": anterior.get("push_to_talk_key", ""),
         }
 
     def apply_profile(self, nombre):

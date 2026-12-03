@@ -121,8 +121,13 @@ def test_job_con_perfil_propio(monkeypatch, tmp_path):
                                 "rate": 0, "pitch": 0, "volume": 0, "metal": 50})
     job = frases.job_desde_perfil("hola", perfiles.cargar(cfg, "R"))
     assert job["engine"] == "robot" and job["opts"]["robot_metal"] == 0.5
+    efectos = [{"id": "telefono", "intensidad": 60}, {"id": "eco", "intensidad": 35}]
     perfiles.guardar(cfg, "E", {"engine": "edge", "voice": "es-MX-JorgeNeural",
-                                "rate": 5})
-    job = frases.job_desde_perfil("hola", perfiles.cargar(cfg, "E"))
+                                "rate": 5, "efectos": efectos})
+    perfil = perfiles.cargar(cfg, "E")
+    job = frases.job_desde_perfil("hola", perfil)
     assert job["engine"] == "edge" and job["opts"]["rate"] == 5
     assert job["opts"]["voice"]
+    assert job["opts"]["efectos"] == efectos
+    perfil["efectos"].reverse()
+    assert job["opts"]["efectos"] == efectos

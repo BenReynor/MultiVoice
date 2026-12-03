@@ -172,6 +172,7 @@ class SpeechWorker:
                                 or selected == "disabled"):
                             raise
                         engine, args, label = self._fallback_voice(selected, cfg)
+                        args.efectos = job["opts"].get("efectos", [])
                         args.normalize = cfg.get("normalize_audio", True)
                         wav = tts_engine.synthesize(text, engine, args, tmp)
                         fallback_job = dict(job, engine=engine, opts=vars(args), voice_label=label)
@@ -185,7 +186,10 @@ class SpeechWorker:
                     if generation != self.generation:
                         continue
                     self.cancel_event.clear()
-                    procs = tts_engine.play_wav(wav, escuchar, hay_virtual)
+                    if job.get("preview"):
+                        procs = tts_engine.play_wav(wav, local_only=True)
+                    else:
+                        procs = tts_engine.play_wav(wav, escuchar, hay_virtual)
                     self.procs = procs
                 self.cola.iniciar_audio(duracion, niveles)
                 self._wait_procs(procs)
@@ -844,6 +848,8 @@ class TTSApp(AjustesMixin, BibliotecaMixin, ColaMixin, PerfilesMixin,
 
     def build_job(self, text, widget=None, clear_after=None):
         job = self._build_job(text, widget, clear_after)
+        perfil = perfiles.cargar(self.cfg, self.cfg.get("active_profile", "")) or {}
+        job["opts"]["efectos"] = perfil.get("efectos", [])
         job["voice_label"] = self.current_voice()["label"]
         return job
 

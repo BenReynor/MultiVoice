@@ -186,6 +186,8 @@ def job_desde_perfil(texto, perfil):
         opts = {"voice": voz["id"], "rate": rate, "pitch": pitch,
                 "volume": volume}
         label = voz["label"]
+    if "efectos" in perfil:
+        opts["efectos"] = copy.deepcopy(perfil["efectos"])
     return {"text": texto, "engine": engine, "opts": opts, "widget": None,
             "clear_after": None, "voice_label": label}
 

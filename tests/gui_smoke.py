@@ -5,6 +5,7 @@ import queue
 import subprocess
 import sys
 import tempfile
+import tkinter as tk
 from pathlib import Path
 
 IDIOMA = os.environ.get("MV_SMOKE_LANG")
@@ -250,6 +251,64 @@ assert "Prueba2" in app.cfg["profiles"] and "Prueba" not in app.cfg["profiles"]
 app.profile_delete()
 assert "Prueba2" not in app.cfg["profiles"]
 root.update()
+# Voice lab: edit, reorder and persist the active profile.
+app.apply_profile("Robot")
+app.voice_lab_button.invoke()
+lab = app.voice_lab
+root.update()
+assert lab.win.winfo_exists()
+lab.preset("Horror narrator")
+assert [e["id"] for e in lab.chain] == ["demonio", "cueva"]
+while lab.chain:
+    row = lab.rows.winfo_children()[-1]
+    next(w for w in row.winfo_children() if isinstance(w, ctk.CTkButton)
+         and w.cget("text") == t("Remove")).invoke()
+for category, effect in (("Places", "Echo"), ("Devices", "Telephone")):
+    lab.category.set(t(category))
+    lab.category.cget("command")(t(category))
+    lab.effect.set(t(effect))
+    lab.add_button.invoke()
+last_row = lab.rows.winfo_children()[-1]
+next(w for w in last_row.winfo_children() if isinstance(w, ctk.CTkButton)
+     and w.cget("text") == t("Up")).invoke()
+assert [e["id"] for e in lab.chain] == ["telefono", "eco"]
+slider = next(w for w in lab.rows.winfo_children()[0].winfo_children()
+              if isinstance(w, ctk.CTkSlider))
+for theme, mode in (("discord", None), ("minimal", "claro"), ("cyberpunk", None)):
+    app.set_theme(theme, mode)
+    root.update()
+    for selector in (lab.category, lab.effect):
+        assert selector.cget("fg_color") == app._col("--surface-2")
+        assert selector.cget("dropdown_fg_color") == app._col("--surface")
+        assert selector.cget("dropdown_text_color") == app._col("--text")
+    assert slider.cget("fg_color") == app._col("--border-strong")
+    assert slider.cget("progress_color") == app._col("--accent")
+    assert slider.cget("button_hover_color") == app._col("--accent-hover")
+app.set_theme("discord")
+slider.set(64)
+tk.Misc.focus_force(slider)
+root.update()
+slider.event_generate("<Right>")
+assert lab.chain[0]["intensidad"] == 65
+queued = []
+original_enqueue = app.worker.enqueue
+app.worker.enqueue = queued.append
+lab.preview(False)
+app.tabview.set(next(iter(app.tab_texts)))
+current_text = app.get_current_text()
+current_text.delete("1.0", "end")
+current_text.insert("1.0", "Texto para probar el efecto")
+lab.preview(True)
+app.worker.enqueue = original_enqueue
+assert [job["text"] for job in queued] == [t("This is a test of my voice."), "Texto para probar el efecto"]
+assert all(job["preview"] and job["opts"]["efectos"] == lab.chain for job in queued)
+lab.save()
+app._flush_config()
+saved_chain = mv.load_config()["profiles"]["Robot"]["efectos"]
+assert saved_chain == [{"id": "telefono", "intensidad": 65}, {"id": "eco", "intensidad": 50}]
+assert app.build_job("hola")["opts"]["efectos"] == saved_chain
+app.apply_profile("Narrador")
+
 # Frases rápidas: vista, decir con el perfil activo y con uno propio, Ctrl+1
 import frases  # noqa: E402
 dichas = []
@@ -267,6 +326,7 @@ assert dichas[-1]["text"] == "Hola a todos"
 frases.editar(app.cfg, "Saludos", 1, perfil="Robot")
 assert app.decir_frase("Saludos", 1)
 assert dichas[-1]["engine"] == "robot", dichas[-1]
+assert dichas[-1]["opts"]["efectos"] == saved_chain
 assert app.root.bind("<Control-Key-9>"), "Ctrl+9 sin atajo"
 app.decir_numero(1)
 assert dichas[-1]["text"] == "Hola a todos" and len(dichas) == 3
