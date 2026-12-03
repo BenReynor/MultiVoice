@@ -438,6 +438,25 @@ def idioma():
     return _idioma
 
 
+_ES.update({
+    "Export pack": "Exportar paquete",
+    "Import pack": "Importar paquete",
+    "Choose profiles to include": "Elige los perfiles que incluir",
+    "Include soundboard sounds": "Incluir sonidos de la mesa de sonido",
+    "Pack error": "Error del paquete",
+    "Pack exported": "Paquete exportado",
+    "Pack imported": "Paquete importado",
+    "Profiles": "Perfiles",
+    "Phrase categories": "Categorías de frases",
+    "Dictionary entries": "Entradas del diccionario",
+    "Sounds": "Sonidos",
+    "(name conflict)": "(nombre repetido)",
+    "When names conflict:": "Si los nombres coinciden:",
+    "Rename incoming": "Renombrar los nuevos",
+    "Replace existing": "Reemplazar los existentes",
+    "Skip incoming": "Omitir los nuevos",
+})
+
 def t(texto, **kwargs):
     """Traduce `texto` (inglés) al idioma activo y rellena los placeholders."""
     if _idioma == "es":

@@ -30,6 +30,7 @@ from cola import ColaVoz
 from decir_rapido import DecirRapidoMixin
 from panel_cola import ColaMixin
 from pantalla_carga import PantallaCarga
+from pack_ui import PackMixin
 from perfiles import PerfilesMixin
 import perfiles
 import frases
@@ -305,7 +306,7 @@ class SpeechWorker:
         self._changed()
 
 
-class TTSApp(AjustesMixin, BibliotecaMixin, ColaMixin, PerfilesMixin,
+class TTSApp(PackMixin, AjustesMixin, BibliotecaMixin, ColaMixin, PerfilesMixin,
              FrasesMixin, PronunciacionMixin, SoundboardMixin,
              DecirRapidoMixin):
     def __init__(self, root, progreso=None):
@@ -473,6 +474,8 @@ class TTSApp(AjustesMixin, BibliotecaMixin, ColaMixin, PerfilesMixin,
         self.title_label.pack(side="left", padx=16)
         self.btn_settings = self._btn(self.top, t("⚙ Settings"), self.open_settings)
         self.btn_settings.pack(side="right", padx=(6, 16), pady=6)
+        self._btn(self.top, t("Import pack"), self.import_pack_dialog).pack(side="right", padx=3)
+        self._btn(self.top, t("Export pack"), self.export_pack_dialog).pack(side="right", padx=3)
         self.theme_entries = self._theme_entries()
         self.theme_menu = ctk.CTkOptionMenu(
             self.top, values=[e[0] for e in self.theme_entries], height=h,
