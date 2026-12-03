@@ -108,7 +108,7 @@ con `t()` y su entrada en `_ES`, y todo funciona igual en Linux y Windows.
 - [B] Limpiar el texto antes de leerlo
   criterio: módulo `limpiar_texto.py` aplicado antes del diccionario de pronunciación, con opciones en Ajustes (todas activadas salvo la de emojis, que por defecto los lee por su nombre en el idioma de la voz): enlaces → «enlace»/«link», emojis → su nombre o nada, repeticiones largas recortadas («jajajajaja» → «jaja», «!!!!!» → «!»), formato de chat quitado (`**negrita**`, `*cursiva*`, `__subrayado__`, `~~tachado~~`, `||spoiler||`, `` `código` ``, menciones `<@123>`), y espacios repetidos; las etiquetas de la FASE 5 no se tocan; tests de cada regla y de un mensaje real mezclado
 
-- [ ] Funciona en cualquier app de llamadas
+- [x] Funciona en cualquier app de llamadas
   criterio: el 🎤 ya es un micrófono del sistema; esta tarea lo hace explícito: Ajustes → «Use in other apps» con una guía corta por app (Discord, Telegram Desktop, WhatsApp Desktop y WhatsApp Web en el navegador, Zoom, Google Meet, Microsoft Teams, OBS y juegos con chat de voz) que dice dónde elegir el micrófono en cada una y si tiene pulsar para hablar; la tecla de pulsar para hablar se puede guardar por perfil para quien use apps distintas; los textos de la app y los README dejan de hablar solo de Discord («Discord, Telegram, WhatsApp and any app that lets you pick a microphone») y aclaran que las llamadas desde el móvil no se pueden; tests de que cada guía tiene su traducción y gui_smoke abre la guía
 
 Verificación manual:
