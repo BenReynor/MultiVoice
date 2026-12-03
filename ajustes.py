@@ -31,6 +31,20 @@ def _titulo_seccion(clave):
             "Use in other apps": t("Use in other apps")}[clave]
 
 
+def app_guides():
+    return (
+            ("Discord", t("Settings → Voice & Video → Input Device. Push-to-talk is available under Input Mode.")),
+            ("Telegram Desktop", t("Settings → Advanced → Calls → Input device (or call settings). Push-to-talk is available in voice chats; check their settings.")),  # noqa: E501
+            ("WhatsApp Desktop", t("In a call, open the microphone/device menu and choose the input. Push-to-talk is not available for calls.")),  # noqa: E501
+            ("WhatsApp Web", t("In the browser's site permissions choose the microphone and allow access. Calling availability depends on the browser and WhatsApp version; push-to-talk is not available for calls.")),  # noqa: E501
+            ("Zoom", t("Settings → Audio → Microphone. Hold Space to temporarily unmute when muted; this is not a configurable push-to-talk mode.")),  # noqa: E501
+            ("Google Meet", t("More options → Settings → Audio → Microphone, and allow microphone access in the browser. Hold Space to temporarily unmute.")),  # noqa: E501
+            ("Microsoft Teams", t("Settings → Devices → Audio settings → Microphone, or Device settings during a call. Ctrl+Space temporarily unmutes where supported.")),  # noqa: E501
+            ("OBS", t("Settings → Audio → Mic/Auxiliary Audio, or add an Audio Input Capture source. Push-to-talk can be enabled in Settings → Audio and assigned in Hotkeys.")),  # noqa: E501
+            (t("Games with voice chat"), t("Open the game's audio or voice chat settings and select the input device; if absent, set the system default microphone. Push-to-talk availability and key depend on the game.")),  # noqa: E501
+    )
+
+
 class AjustesMixin:
     settings_win = None
 
@@ -262,6 +276,9 @@ class AjustesMixin:
                                idioma.IDIOMAS[idioma.POR_DEFECTO]))
         self.settings_language_menu.pack(side="left")
         aviso_idioma.pack(fill="x", padx=24, pady=(4, 0))
+        btn = ctk.CTkButton(p, text=t("Run setup again"), command=self.open_setup, font=self.font())
+        self._paint_button(btn, True)
+        btn.pack(anchor="w", padx=24, pady=8)
 
     def _build_audio(self, p):
         self._s_titulo(p, t("Audio"))
@@ -343,17 +360,7 @@ class AjustesMixin:
         scroll.pack(fill="both", expand=True, padx=8)
         self._s_etiqueta(scroll, t("Discord, Telegram, WhatsApp and any app that lets you pick a microphone"))
         self._s_etiqueta(scroll, t("Select 🎤 on Linux or CABLE Output on Windows as the microphone. MultiVoice must stay open. Calls on a mobile phone cannot use this computer's virtual microphone."), ayuda=True)  # noqa: E501
-        guides = (
-            ("Discord", t("Settings → Voice & Video → Input Device. Push-to-talk is available under Input Mode.")),
-            ("Telegram Desktop", t("Settings → Advanced → Calls → Input device (or call settings). Push-to-talk is available in voice chats; check their settings.")),  # noqa: E501
-            ("WhatsApp Desktop", t("In a call, open the microphone/device menu and choose the input. Push-to-talk is not available for calls.")),  # noqa: E501
-            ("WhatsApp Web", t("In the browser's site permissions choose the microphone and allow access. Calling availability depends on the browser and WhatsApp version; push-to-talk is not available for calls.")),  # noqa: E501
-            ("Zoom", t("Settings → Audio → Microphone. Hold Space to temporarily unmute when muted; this is not a configurable push-to-talk mode.")),  # noqa: E501
-            ("Google Meet", t("More options → Settings → Audio → Microphone, and allow microphone access in the browser. Hold Space to temporarily unmute.")),  # noqa: E501
-            ("Microsoft Teams", t("Settings → Devices → Audio settings → Microphone, or Device settings during a call. Ctrl+Space temporarily unmutes where supported.")),  # noqa: E501
-            ("OBS", t("Settings → Audio → Mic/Auxiliary Audio, or add an Audio Input Capture source. Push-to-talk can be enabled in Settings → Audio and assigned in Hotkeys.")),  # noqa: E501
-            (t("Games with voice chat"), t("Open the game's audio or voice chat settings and select the input device; if absent, set the system default microphone. Push-to-talk availability and key depend on the game.")),  # noqa: E501
-        )
+        guides = app_guides()
         for name, description in guides:
             self._s_etiqueta(scroll, name)
             self._s_etiqueta(scroll, description, ayuda=True)

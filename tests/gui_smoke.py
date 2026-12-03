@@ -71,6 +71,40 @@ assert [f for _, f in pasos] == sorted(f for _, f in pasos), "la barra retrocede
 assert carga.barra.get() == 1.0
 carga.cerrar()
 root.deiconify()
+app.open_setup()
+wizard = app.setup_wizard
+assert wizard.steps.index == 0
+wizard.next()
+assert wizard.steps.index == 1
+queued_setup = []
+original_setup_enqueue = app.worker.enqueue
+app.worker.enqueue = queued_setup.append
+wizard.preview()
+assert queued_setup[-1]["preview"]
+app.worker.enqueue = original_setup_enqueue
+wizard.next()
+assert wizard.steps.index == 2
+import setup_wizard  # noqa: E402
+setup_wizard.check_microphone = lambda: True
+original_thread = setup_wizard.threading.Thread
+class ImmediateThread:
+    def __init__(self, target, daemon):
+        self.target = target
+    def start(self):
+        self.target()
+setup_wizard.threading.Thread = ImmediateThread
+wizard.test_button.invoke()
+root.update()
+setup_wizard.threading.Thread = original_thread
+assert wizard.result.cget("text") == t("Signal detected.")
+wizard.next()
+assert wizard.steps.index == 3 and "Discord" in wizard.guides
+wizard.key.insert(0, "F9")
+wizard.save_key()
+assert app.cfg["profiles"][wizard.profile_menu.get()]["push_to_talk_key"] == "F9"
+wizard.next()
+assert app.cfg["setup_complete"]
+
 pal = temas.paleta("cyberpunk")
 assert app.theme == "cyberpunk", "el tema guardado no se leyó"
 assert app.btn_speak.cget("fg_color") == pal["--accent"], "tema no aplicado al arrancar"

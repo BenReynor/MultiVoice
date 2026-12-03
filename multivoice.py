@@ -57,6 +57,7 @@ _HEX8 = re.compile(r"^#[0-9a-fA-F]{8}$")
 
 DEFAULT_CONFIG = {
     "language": idioma.POR_DEFECTO,
+    "setup_complete": False,
     "theme": temas.TEMA_POR_DEFECTO,
     "theme_mode": None,
     "voice": "es-MX-JorgeNeural",
@@ -380,6 +381,21 @@ class TTSApp(PackMixin, AjustesMixin, BibliotecaMixin, ColaMixin, PerfilesMixin,
         self.set_status(t("✅ Ready: pick an engine and a voice"))
         self._announce_virtual_device()
         avance(t("Ready"), 1.0)
+        if not self.cfg.get("setup_complete"):
+            self.root.after(500, self._first_setup)
+
+    def _first_setup(self):
+        if not self.cfg.get("setup_complete"):
+            self.open_setup()
+
+    def open_setup(self):
+        from setup_wizard import SetupWizard
+        if getattr(self, "setup_wizard", None) and self.setup_wizard.win.winfo_exists():
+            self.setup_wizard.win.lift()
+            return
+        if self.settings_win is not None and self.settings_win.winfo_exists():
+            self.settings_win.destroy()
+        self.setup_wizard = SetupWizard(self)
 
     def _save_soon(self):
         """Debounced config write: sliders fire dozens of events per drag."""
