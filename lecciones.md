@@ -42,3 +42,8 @@ Añade las tuyas con el botón "+ Nueva lección" de la pestaña Memoria, o a ma
 - Síntoma: El agente no cumplió el criterio tras 2 intentos.
 - Causa: gate_fail en la iteración 8: [GATE] ✗ juez: criterio NO cumplido (Si pynput falla al soltar, se pierde la tecla sin reintentar. La cola tampoco detecta códigos de error del reproductor.) [GATE] ⏱ 01_ruff_python.py: 0.0 s [GATE] ⏱ 02_pytest_python.py: 1.4 s [GATE] ⏱ 90_multivoice.py: 22.3 s [GATE] juez: agente=codex (MODELO_JUEZ no aplica a codex) [GATE] ⏱ 98_criterio.py: 28.1 s
 - Prevención: Reformular la tarea en plan.md, dividirla en pasos más pequeños o revisar los criterios.
+
+## 2026-12-03 12:09 — Tarea bloqueada: Mezclar el micrófono real con la voz
+- Síntoma: El agente no cumplió el criterio tras 2 intentos.
+- Causa: gate_fail en la iteración 9: [GATE] ✗ juez: criterio NO cumplido (En Windows, la detección puede indicar escucha activa aunque el micrófono o VB-CABLE estén deshabilitados.) [GATE] ⏱ 01_ruff_python.py: 0.0 s [GATE] ⏱ 02_pytest_python.py: 1.3 s [GATE] ⏱ 90_multivoice.py: 22.5 s [GATE] juez: agente=codex (MODELO_JUEZ no aplica a codex) [GATE] ⏱ 98_criterio.py: 84.5 s
+- Prevención: Reformular la tarea en plan.md, dividirla en pasos más pequeños o revisar los criterios.
