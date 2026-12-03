@@ -133,7 +133,7 @@ así que funcionan con todos los motores.
 - [x] Vista «Voice lab»
   criterio: siguiendo las skills ui-tokens y diseno-escritorio, una vista nueva para editar el personaje del perfil activo: añadir efectos por categoría, reordenarlos, quitar, deslizador de intensidad, ▶ escuchar el resultado con una frase de prueba o el texto actual, y guardar en el perfil; ajustes listos incluidos (p. ej. «Robot», «Narrador de terror», «Locutor de radio», «Demonio», «Ardilla», «Fantasma», «Teléfono») que se aplican con un clic y luego se pueden retocar; gui_smoke abre la vista, añade dos efectos, cambia el orden y guarda
 
-- [ ] Etiquetas dentro del texto
+- [x] Etiquetas dentro del texto
   criterio: módulo `etiquetas.py` que interpreta `[voz:Perfil]`, `[pausa:segundos]`, `[sonido:nombre del soundboard]` y `[efecto:id] … [/efecto]` (sin distinguir mayúsculas; acepta también `[voice:…]`, `[pause:…]`, `[sound:…]`, `[effect:…]`), divide el texto en tramos y los dice en orden en un solo audio continuo; una etiqueta desconocida o un perfil/sonido inexistente se muestra en la barra de estado y se dice el resto; opción «Interpretar etiquetas» en Ajustes (activada); el editor colorea las etiquetas y la ayuda (Ajustes → Atajos o un botón «?») las explica; tests del analizador (anidado no permitido, valores inválidos, texto sin etiquetas igual que hoy) y de la combinación de tramos
 
 - [ ] Paquetes para compartir
