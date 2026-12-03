@@ -21,13 +21,14 @@ ENGINES = {"edge": "Microsoft Edge", "gtts": "Google TTS",
 if sys.platform.startswith("win"):
     ENGINES["windows"] = "Windows voices"
 # Las claves identifican la sección; el texto mostrado sale de `_titulo_seccion`.
-SECCIONES = ("General", "Audio", "Sonido robot", "Atajos")
+SECCIONES = ("General", "Audio", "Sonido robot", "Atajos", "Use in other apps")
 
 
 def _titulo_seccion(clave):
     """Nombre traducido de una sección (se evalúa al construir la ventana)."""
     return {"General": t("General"), "Audio": t("Audio"),
-            "Sonido robot": t("Robot sound"), "Atajos": t("Shortcuts")}[clave]
+            "Sonido robot": t("Robot sound"), "Atajos": t("Shortcuts"),
+            "Use in other apps": t("Use in other apps")}[clave]
 
 
 class AjustesMixin:
@@ -146,6 +147,7 @@ class AjustesMixin:
         self._build_audio(self._sections["Audio"])
         self._build_robot(self._sections["Sonido robot"])
         self._build_atajos(self._sections["Atajos"])
+        self._build_other_apps(self._sections["Use in other apps"])
         self._show_section(seccion)
 
     def _show_section(self, nombre):
@@ -156,6 +158,12 @@ class AjustesMixin:
             self._nav_btns[n].configure(
                 fg_color=c("--accent-soft") if activo else "transparent",
                 text_color=c("--text") if activo else c("--text-2"))
+        if nombre == "Use in other apps":
+            import perfiles
+            profile = perfiles.cargar(self.cfg, self.cfg.get("active_profile", "")) or {}
+            self.ptt_profile_entry.delete(0, "end")
+            self.ptt_profile_entry.insert(0, profile.get("push_to_talk_key", ""))
+            self.ptt_profile_status.configure(text="")
         self._sections[nombre].pack(fill="both", expand=True)
         self.settings_section = nombre
 
@@ -327,6 +335,53 @@ class AjustesMixin:
         self._s_slider(p, t("Metal (distortion)"), "robot_metal", 0, 100, "%",
                        default=70)
         self._s_slider(p, t("Volume (dB)"), "robot_volume", -50, 50, "dB")
+
+    def _build_other_apps(self, p):
+        self._s_titulo(p, t("Use in other apps"))
+        scroll = ctk.CTkScrollableFrame(p, fg_color="transparent")
+        scroll.pack(fill="both", expand=True, padx=8)
+        self._s_etiqueta(scroll, t("Discord, Telegram, WhatsApp and any app that lets you pick a microphone"))
+        self._s_etiqueta(scroll, t("Select 🎤 on Linux or CABLE Output on Windows as the microphone. MultiVoice must stay open. Calls on a mobile phone cannot use this computer's virtual microphone."), ayuda=True)  # noqa: E501
+        guides = (
+            ("Discord", t("Settings → Voice & Video → Input Device. Push-to-talk is available under Input Mode.")),
+            ("Telegram Desktop", t("Settings → Advanced → Calls → Input device (or call settings). Push-to-talk is available in voice chats; check their settings.")),  # noqa: E501
+            ("WhatsApp Desktop", t("In a call, open the microphone/device menu and choose the input. Push-to-talk is not available for calls.")),  # noqa: E501
+            ("WhatsApp Web", t("In the browser's site permissions choose the microphone and allow access. Calling availability depends on the browser and WhatsApp version; push-to-talk is not available for calls.")),  # noqa: E501
+            ("Zoom", t("Settings → Audio → Microphone. Hold Space to temporarily unmute when muted; this is not a configurable push-to-talk mode.")),  # noqa: E501
+            ("Google Meet", t("More options → Settings → Audio → Microphone, and allow microphone access in the browser. Hold Space to temporarily unmute.")),  # noqa: E501
+            ("Microsoft Teams", t("Settings → Devices → Audio settings → Microphone, or Device settings during a call. Ctrl+Space temporarily unmutes where supported.")),  # noqa: E501
+            ("OBS", t("Settings → Audio → Mic/Auxiliary Audio, or add an Audio Input Capture source. Push-to-talk can be enabled in Settings → Audio and assigned in Hotkeys.")),  # noqa: E501
+            (t("Games with voice chat"), t("Open the game's audio or voice chat settings and select the input device; if absent, set the system default microphone. Push-to-talk availability and key depend on the game.")),  # noqa: E501
+        )
+        for name, description in guides:
+            self._s_etiqueta(scroll, name)
+            self._s_etiqueta(scroll, description, ayuda=True)
+        self._s_etiqueta(scroll, t("Push-to-talk key for the active profile"))
+        self._s_etiqueta(scroll, t("Save the key you configured in the other app as a reminder. MultiVoice does not press it automatically; hold it yourself while audio plays."), ayuda=True)  # noqa: E501
+        self.ptt_profile_entry = ctk.CTkEntry(scroll, width=200, font=self.font())
+        self.ptt_profile_entry.pack(anchor="w", padx=24, pady=4)
+        import perfiles
+        profile = perfiles.cargar(self.cfg, self.cfg.get("active_profile", "")) or {}
+        self.ptt_profile_entry.insert(0, profile.get("push_to_talk_key", ""))
+        self.ptt_profile_status = ctk.CTkLabel(scroll, text="", font=self.font(),
+                                                text_color=self._col("--text-2"))
+
+        def save_key():
+            name = self.cfg.get("active_profile", "")
+            profile = perfiles.cargar(self.cfg, name)
+            if profile is None:
+                self.ptt_profile_status.configure(text=t("Select or create a profile first."))
+                return
+            profile["push_to_talk_key"] = self.ptt_profile_entry.get().strip()
+            perfiles.guardar(self.cfg, name, profile)
+            self._save_soon()
+            self.ptt_profile_status.configure(text=t("Saved"))
+
+        button = ctk.CTkButton(scroll, text=t("Save"), command=save_key, font=self.font())
+        self._paint_button(button, True)
+        button.pack(anchor="w", padx=24, pady=4)
+        self.ptt_profile_save = button
+        self.ptt_profile_status.pack(anchor="w", padx=24)
 
     def _build_atajos(self, p):
         self._s_titulo(p, t("Shortcuts"))

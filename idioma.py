@@ -14,6 +14,24 @@ _idioma = POR_DEFECTO
 
 # inglés → español
 _ES = {
+    "Discord, Telegram, WhatsApp and any app that lets you pick a microphone": (
+        "Discord, Telegram, WhatsApp y cualquier app que permita elegir micrófono"),
+    'Use in other apps': 'Usar en otras apps',
+    "Select 🎤 on Linux or CABLE Output on Windows as the microphone. MultiVoice must stay open. Calls on a mobile phone cannot use this computer's virtual microphone.": 'Selecciona 🎤 en Linux o CABLE Output en Windows como micrófono. MultiVoice debe permanecer abierto. Las llamadas desde un móvil no pueden usar el micrófono virtual de este ordenador.',  # noqa: E501
+    'Settings → Voice & Video → Input Device. Push-to-talk is available under Input Mode.': 'Ajustes → Voz y vídeo → Dispositivo de entrada. Pulsar para hablar está disponible en Modo de entrada.',  # noqa: E501
+    'Settings → Advanced → Calls → Input device (or call settings). Push-to-talk is available in voice chats; check their settings.': 'Ajustes → Avanzado → Llamadas → Dispositivo de entrada (o ajustes de llamada). Los chats de voz pueden ofrecer pulsar para hablar; revisa sus ajustes.',  # noqa: E501
+    'In a call, open the microphone/device menu and choose the input. Push-to-talk is not available for calls.': 'Durante una llamada, abre el menú de micrófono o dispositivos y elige la entrada. Las llamadas no ofrecen pulsar para hablar.',  # noqa: E501
+    "In the browser's site permissions choose the microphone and allow access. Calling availability depends on the browser and WhatsApp version; push-to-talk is not available for calls.": 'En los permisos del sitio del navegador elige el micrófono y permite el acceso. La disponibilidad de llamadas depende del navegador y la versión de WhatsApp; las llamadas no ofrecen pulsar para hablar.',  # noqa: E501
+    'Settings → Audio → Microphone. Hold Space to temporarily unmute when muted; this is not a configurable push-to-talk mode.': 'Ajustes → Audio → Micrófono. Mantén Espacio para activar temporalmente el micrófono silenciado; no es un modo configurable de pulsar para hablar.',  # noqa: E501
+    'More options → Settings → Audio → Microphone, and allow microphone access in the browser. Hold Space to temporarily unmute.': 'Más opciones → Ajustes → Audio → Micrófono; permite el acceso en el navegador. Mantén Espacio para activar temporalmente el micrófono.',  # noqa: E501
+    'Settings → Devices → Audio settings → Microphone, or Device settings during a call. Ctrl+Space temporarily unmutes where supported.': 'Ajustes → Dispositivos → Ajustes de audio → Micrófono, o Ajustes de dispositivo durante una llamada. Ctrl+Espacio activa temporalmente el micrófono cuando está disponible.',  # noqa: E501
+    'Settings → Audio → Mic/Auxiliary Audio, or add an Audio Input Capture source. Push-to-talk can be enabled in Settings → Audio and assigned in Hotkeys.': 'Ajustes → Audio → Micrófono/audio auxiliar, o añade una fuente de captura de entrada de audio. Activa pulsar para hablar en Ajustes → Audio y asigna la tecla en Atajos.',  # noqa: E501
+    'Games with voice chat': 'Juegos con chat de voz',
+    "Open the game's audio or voice chat settings and select the input device; if absent, set the system default microphone. Push-to-talk availability and key depend on the game.": 'Abre los ajustes de audio o chat de voz del juego y elige la entrada; si no aparece, configura el micrófono predeterminado del sistema. La disponibilidad y la tecla de pulsar para hablar dependen del juego.',  # noqa: E501
+    'Push-to-talk key for the active profile': 'Tecla de pulsar para hablar del perfil activo',
+    'Save the key you configured in the other app as a reminder. MultiVoice does not press it automatically; hold it yourself while audio plays.': 'Guarda como recordatorio la tecla configurada en la otra app. MultiVoice no la pulsa automáticamente; mantenla pulsada mientras suena el audio.',  # noqa: E501
+    'Select or create a profile first.': 'Selecciona o crea primero un perfil.',
+
     "Normalize volume": "Igualar volumen",
     "Global shortcut to stop": "Atajo global para callar",
     "Assign multivoice --callar to a system shortcut to stop playback and clear the queue.": (

@@ -128,7 +128,7 @@ root.update()
 win = app.settings_win
 assert win.winfo_exists() and isinstance(win, ctk.CTkToplevel), "Ajustes no es modal"
 assert win.winfo_toplevel() is win and win is not root
-assert list(app._sections) == ["General", "Audio", "Sonido robot", "Atajos"]
+assert list(app._sections) == ["General", "Audio", "Sonido robot", "Atajos", "Use in other apps"]
 assert app.settings_engine_menu.get() == mv.ENGINES["edge"], "motor vacío en Ajustes"
 fallback_label = f"Piper — {piper_voice.stem}"
 fallback_menu, = [widget for widget in app._sections["Audio"].winfo_children()
@@ -142,12 +142,22 @@ app._flush_config()
 assert mv.load_config()["offline_fallback_voice"] == f"piper:{piper_voice}"
 # Los nombres de sección se muestran traducidos; las claves no cambian
 for sec, ingles in (("General", "General"), ("Audio", "Audio"),
-                    ("Sonido robot", "Robot sound"), ("Atajos", "Shortcuts")):
+                    ("Sonido robot", "Robot sound"), ("Atajos", "Shortcuts"),
+                    ("Use in other apps", "Use in other apps")):
     assert app._nav_btns[sec].cget("text") == t(ingles), sec
 for sec in app._sections:
     app._show_section(sec)
     root.update()
     assert app._sections[sec].winfo_manager() == "pack", sec
+app.apply_profile("Robot")
+app._show_section("Use in other apps")
+app.ptt_profile_entry.delete(0, "end")
+app.ptt_profile_entry.insert(0, "F8")
+app.ptt_profile_save.invoke()
+assert app.cfg["profiles"]["Robot"]["push_to_talk_key"] == "F8"
+app._show_section("General")
+app._show_section("Use in other apps")
+assert app.ptt_profile_entry.get() == "F8"
 app._on_engine_changed("robot")
 assert app.settings_engine_menu.get() == mv.ENGINES["robot"]
 app._on_engine_changed("edge")

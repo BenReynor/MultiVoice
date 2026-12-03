@@ -40,7 +40,7 @@ def _entero(valor, defecto, lo, hi):
 def normalizar(datos):
     """Devuelve un perfil completo y con valores en rango."""
     datos = datos if isinstance(datos, dict) else {}
-    return {
+    resultado = {
         "engine": str(datos.get("engine") or "edge"),
         "voice": str(datos.get("voice") or ""),
         "rate": _entero(datos.get("rate"), 0, -50, 100),
@@ -48,6 +48,9 @@ def normalizar(datos):
         "volume": _entero(datos.get("volume"), 0, -50, 50),
         "metal": _entero(datos.get("metal"), 0, 0, 100),
     }
+    if isinstance(datos.get("push_to_talk_key"), str):
+        resultado["push_to_talk_key"] = datos["push_to_talk_key"].strip()
+    return resultado
 
 
 def asegurar(cfg):
@@ -146,6 +149,7 @@ class PerfilesMixin:
             "pitch": self.sliders["pitch"].get(),
             "volume": self.sliders["volume"].get(),
             "metal": self.metal_slider.get(),
+            "push_to_talk_key": (cargar(self.cfg, self.cfg.get("active_profile", "")) or {}).get("push_to_talk_key", ""),  # noqa: E501
         }
 
     def apply_profile(self, nombre):

@@ -6,7 +6,7 @@
 
 # MultiVoice
 
-**Convierte texto en voz y habla por un micrófono virtual en Discord y otras apps**
+**Convierte texto en voz y habla por un micrófono virtual en Discord, Telegram, WhatsApp y cualquier app que permita elegir micrófono**
 
 Escribe en la ventana, pulsa **Hablar** y tu público te oye con la voz que elegiste.
 
@@ -17,7 +17,7 @@ Escribe en la ventana, pulsa **Hablar** y tu público te oye con la voz que eleg
 > [!WARNING]
 > **Windows es experimental y no se ha probado en un PC real.** MultiVoice se
 > desarrolla y usa en Linux. En Windows la app se compila y su ventana se abre en
-> las pruebas automáticas, pero la función principal, hablar en Discord a través
+> las pruebas automáticas, pero la función principal, hablar en apps de llamadas a través
 > del cable virtual **VB-CABLE**, nunca se ha probado en hardware real. En Windows
 > debes instalar VB-CABLE tú mismo (ver [Micrófono virtual en Windows](#micrófono-virtual-en-windows)).
 > Si falla, por favor [abre un issue](https://github.com/BenReynor/MultiVoice/issues).
@@ -103,6 +103,8 @@ En Linux la app crea el micrófono virtual `🎤` al abrirse y lo quita al cerra
 - Discord: Ajustes → Voz y vídeo → Dispositivo de entrada → `🎤`
 - Cualquier otra app que permita elegir micrófono funciona igual.
 
+Abre **Ajustes → Usar en otras apps** para consultar las instrucciones y la disponibilidad de pulsar para hablar. Puedes guardar una tecla como recordatorio por perfil; MultiVoice no la pulsa automáticamente. Las llamadas hechas desde un móvil no pueden usar el micrófono virtual del ordenador.
+
 Escribe un texto, pulsa **🔊 Hablar** (o Enter) y la voz sale por el micrófono virtual.
 
 ## Atajo global
@@ -125,10 +127,10 @@ Escribe un texto, pulsa **🔊 Hablar** (o Enter) y la voz sale por el micrófon
 
 ## Micrófono virtual en Windows
 
-Ahí la app no puede crear el micrófono por sí sola: necesita un cable de audio virtual del sistema. La app lo detecta y reproduce por él automáticamente; solo tienes que seleccionar la entrada en Discord.
+Ahí la app no puede crear el micrófono por sí sola: necesita un cable de audio virtual del sistema. La app lo detecta y reproduce por él automáticamente; selecciona la entrada en tu app de llamadas.
 
 1. **Instala el cable (una vez):** [VB-CABLE](https://vb-audio.com/Cable/) (instalador, requiere permisos de administrador).
-2. **Elige la entrada en Discord:** Ajustes → Voz y vídeo → Dispositivo de entrada → `CABLE Output`.
+2. **Elige la entrada en tu app de llamadas:** selecciona `CABLE Output` como micrófono.
 
 Para escucharte, activa **Escucharme** en la app (también reproduce por tu salida normal).
 

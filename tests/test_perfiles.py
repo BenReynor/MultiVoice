@@ -88,3 +88,16 @@ def test_borrar_todos_no_resucita_los_ejemplos(tmp_path, monkeypatch):
         perfiles.borrar(cfg, n)
     mv.save_config(cfg)
     assert mv.load_config()["profiles"] == {}
+
+
+def test_tecla_por_perfil_persiste_en_config(tmp_path, monkeypatch):
+    monkeypatch.setattr(mv, "CONFIG_PATH", str(tmp_path / "config.json"))
+    cfg = mv.load_config()
+    perfiles.guardar(cfg, "Discord", {**VOZ, "push_to_talk_key": "F8"})
+    perfiles.guardar(cfg, "Juego", {**VOZ, "push_to_talk_key": "V"})
+    mv.save_config(cfg)
+    restored = mv.load_config()
+    assert perfiles.cargar(restored, "Discord")["push_to_talk_key"] == "F8"
+    assert perfiles.cargar(restored, "Juego")["push_to_talk_key"] == "V"
+    perfiles.renombrar(restored, "Discord", "Chat")
+    assert perfiles.cargar(restored, "Chat")["push_to_talk_key"] == "F8"
