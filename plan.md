@@ -90,7 +90,7 @@ con `t()` y su entrada en `_ES`, y todo funciona igual en Linux y Windows.
 - [x] Voces del sistema en Windows y más robots
   criterio: en Windows, nuevo motor «Windows voices» que lista y usa las voces instaladas del sistema mediante System.Speech (PowerShell, sin dependencias nuevas) y escribe un WAV que pasa por el paso final de ffmpeg; en Linux el motor no aparece; el robot (espeak-ng) ofrece variantes (voces e idiomas de espeak-ng y sus variantes como susurro o ronco) además del sonido robot actual; tests: comando de PowerShell generado (sin ejecutarlo fuera de Windows), lista de variantes de espeak-ng simulada
 
-- [ ] Plan B sin conexión
+- [x] Plan B sin conexión
   criterio: si Edge o Google fallan por falta de red o error del servicio, el texto se dice con una voz local (la elegida en Ajustes → Audio «Offline fallback voice»: una voz Piper descargada o el robot) y la barra de estado avisa una vez («Sin conexión: usando voz local»); se puede desactivar; el fallo no bloquea la cola ni la interfaz; tests con el motor online simulado fallando (usa la voz de respaldo, avisa una sola vez, desactivado = error como hoy)
 
 - [ ] Hablar mientras se genera y caché de audio
