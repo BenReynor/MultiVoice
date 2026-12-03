@@ -84,7 +84,7 @@ con `t()` y su entrada en `_ES`, y todo funciona igual en Linux y Windows.
 - [x] Selector de voces con idioma, buscador, escucha previa y favoritas
   criterio: siguiendo las skills ui-tokens y diseno-escritorio, el desplegable de voz se sustituye por un selector con filtro de idioma (por defecto el de la interfaz), filtro de motor, buscador (nombre, idioma, país), botón ▶ para escuchar una frase de prueba sin elegirla, estrella de favoritas (guardadas en config.json y mostradas arriba) y marcas «sin internet» / «requiere descarga»; se abre también con un atajo de teclado; gui_smoke abre el selector, filtra, marca una favorita y elige una voz Lo no especificado NO es motivo de rechazo.
 
-- [ ] Voces locales Piper descargables
+- [x] Voces locales Piper descargables
   criterio: nuevo motor «Piper (offline)»; MultiVoice no incluye Piper: al elegirlo por primera vez ofrece descargar el ejecutable oficial de Piper para el sistema (Linux x86_64/arm64, Windows x64) y cada voz se descarga al elegirla (catálogo oficial de voces con idioma, calidad y tamaño), con barra de progreso, cancelar, comprobación SHA-256 y carpeta de datos del usuario; Ajustes → Voces lista las voces descargadas con su tamaño y permite borrarlas; la síntesis usa el mismo paso final de ffmpeg que los otros motores; tests con descargas simuladas (catálogo, suma correcta/incorrecta, cancelar) y un test que sintetiza con un ejecutable Piper falso Lo no especificado NO es motivo de rechazo.
 
 - [x] Voces del sistema en Windows y más robots
