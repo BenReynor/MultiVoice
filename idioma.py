@@ -14,6 +14,17 @@ _idioma = POR_DEFECTO
 
 # inglés → español
 _ES = {
+    "Language": "Idioma",
+    "Choose a voice": "Elegir una voz",
+    "All engines": "Todos los motores",
+    "All languages": "Todos los idiomas",
+    "Search name, language or country": "Buscar nombre, idioma o país",
+    "Offline": "Sin internet",
+    "Requires download": "Requiere descarga",
+    "Hello, this is a preview of my voice.": "Hola, esta es una muestra de mi voz.",
+    "Up/Down: select · Space: preview · F: favorite · Enter: choose · Esc: cancel": (
+        "Arriba/abajo: seleccionar · Espacio: escuchar · F: favorita · Enter: elegir · Esc: cancelar"),
+
     "Check for updates at startup": "Buscar actualizaciones al arrancar",
     "A new version is available: {version}": "Hay una nueva versión disponible: {version}",
     "No release notes provided.": "No hay notas de la versión.",

@@ -44,6 +44,7 @@ import soundboard
 from soundboard import SoundboardMixin
 import platform_utils as pu
 from idioma import t
+from selector_voz import SelectorVozMixin, VoiceButton
 from virtualmic import setup_virtual_mic, teardown_virtual_mic
 
 CONFIG_DIR = pu.config_dir()
@@ -312,7 +313,7 @@ class SpeechWorker:
         self._changed()
 
 
-class TTSApp(PackMixin, AjustesMixin, BibliotecaMixin, ColaMixin, PerfilesMixin,
+class TTSApp(SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMixin, ColaMixin, PerfilesMixin,
              FrasesMixin, PronunciacionMixin, SoundboardMixin,
              DecirRapidoMixin):
     def __init__(self, root, progreso=None):
@@ -604,11 +605,9 @@ class TTSApp(PackMixin, AjustesMixin, BibliotecaMixin, ColaMixin, PerfilesMixin,
         self.lbl_voice.pack(side="left", padx=(0, 8))
         self.btn_probe = self._btn(inner, t("👂 Test"), self.probe_voice)
         self.btn_probe.pack(side="right", padx=(10, 0))
-        self.voice_combo = ctk.CTkComboBox(
-            inner, state="readonly", height=h, corner_radius=r,
-            font=self.font(), dropdown_font=self.font(),
-            values=[v["label"] for v in self.voices],
-            command=self._on_voice_changed)
+        self.voice_combo = VoiceButton(inner, text="", height=h, corner_radius=r,
+                                       font=self.font(), anchor="w",
+                                       command=self.open_voice_selector)
         self.voice_combo.pack(side="left", fill="x", expand=True)
         # Perfil en su propia fila: en la misma línea que la voz quedaba fuera
         # de la ventana con anchos pequeños.
@@ -618,7 +617,7 @@ class TTSApp(PackMixin, AjustesMixin, BibliotecaMixin, ColaMixin, PerfilesMixin,
         for lbl in (self.lbl_engine, self.lbl_voice):
             self._reg(lbl, lambda w: w.configure(text_color=self._col("--text")))
         self._reg(self.engine_menu, self._paint_menu)
-        self._reg(self.voice_combo, self._paint_menu)
+        self._reg(self.voice_combo, lambda w: self._paint_button(w, False))
 
         # ---- Ajuste de voz (solo los controles del motor elegido) ----
         self.cfg_frame = ctk.CTkFrame(self.root, corner_radius=rl)
@@ -975,8 +974,8 @@ class TTSApp(PackMixin, AjustesMixin, BibliotecaMixin, ColaMixin, PerfilesMixin,
         job["voice_label"] = self.current_voice()["label"]
         return job
 
-    def _build_job(self, text, widget=None, clear_after=None):
-        voice = self.current_voice()
+    def _build_job(self, text, widget=None, clear_after=None, voice=None):
+        voice = voice or self.current_voice()
         rate = int(round(float(self.sliders["rate"].get())))
         pitch = int(round(float(self.sliders["pitch"].get())))
         volume = int(round(float(self.sliders["volume"].get())))
@@ -1157,6 +1156,7 @@ class TTSApp(PackMixin, AjustesMixin, BibliotecaMixin, ColaMixin, PerfilesMixin,
         self.root.bind(f"<{pu.MOD}-w>",
                        lambda e: (self.delete_current_tab(), "break")[1])
         self.root.bind("<F5>", lambda e: self.probe_voice())
+        self.root.bind(f"<{pu.MOD}-Shift-V>", lambda e: (self.open_voice_selector(), "break")[1])
         for n in range(1, frases.MAX_ATAJOS + 1):
             self.root.bind(f"<{pu.MOD}-Key-{n}>",
                            lambda e, n=n: (self.decir_numero(n), "break")[1])

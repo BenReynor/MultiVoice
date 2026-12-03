@@ -195,6 +195,80 @@ app._on_voice_changed()
 assert visibles() == {"rate": False, "pitch": False, "volume": False, "metal": False}
 app._on_engine_changed("edge")
 
+# Exercise the entire picker with keyboard events; audio is captured, never played.
+root.focus_force()
+root.update()
+root.event_generate("<Control-Shift-V>")
+root.update()
+selector = app.voice_selector
+selector.focus_force()
+app.selector_language_menu.focus_force()
+root.update()
+assert app.selector_language.get() == IDIOMA
+for _ in range(len(app.selector_language_menu["values"])):
+    app.selector_language_menu.event_generate("<Up>")
+    root.update()
+assert app.selector_language.get() == t("All languages")
+app.selector_language_menu.event_generate("<Tab>")
+root.update()
+assert root.focus_get() == app.selector_engine_menu
+app.selector_engine_menu.event_generate("<Down>")
+root.update()
+assert app.selector_engine.get() == mv.ENGINES["edge"]
+app.selector_engine_menu.event_generate("<Tab>")
+root.update()
+assert root.focus_get() == app.selector_entry._entry
+app.selector_entry._entry.event_generate("<Shift-Tab>")
+root.update()
+assert root.focus_get() == app.selector_engine_menu
+app.selector_engine_menu.event_generate("<Tab>")
+root.update()
+for key in "Jorge":
+    app.selector_entry._entry.event_generate("<KeyPress>", keysym=key)
+    app.selector_entry._entry.event_generate("<KeyRelease>", keysym=key)
+root.update()
+assert len(app.selector_results) == 1
+app.selector_entry._entry.event_generate("<Tab>")
+root.update()
+assert root.focus_get() == app.selector_list
+voice = app.selector_results[0]
+previous = app.current_voice()["id"]
+preview_jobs = []
+original_enqueue = app.worker.enqueue
+app.worker.enqueue = preview_jobs.append
+app.selector_list.event_generate("<space>")
+root.update()
+assert preview_jobs[-1]["opts"]["voice"] == voice["id"]
+assert app.current_voice()["id"] == previous
+app.selector_list.event_generate("<KeyPress-f>")
+root.update()
+app._flush_config()
+assert voice["id"] in mv.load_config()["favorite_voices"]
+app.selector_list.event_generate("<KeyPress-f>")
+root.update()
+assert voice["id"] not in app.cfg["favorite_voices"]
+app.selector_list.event_generate("<KeyPress-f>")
+root.update()
+app.selector_search.set("")
+root.update()
+assert app.selector_results[0]["id"] == voice["id"]
+app.selector_list.event_generate("<Down>")
+root.update()
+assert app.selector_list.curselection() == (1,)
+app.selector_list.event_generate("<Up>")
+root.update()
+assert app.selector_list.curselection() == (0,)
+app.selector_list.event_generate("<Return>")
+root.update()
+assert app.current_voice()["id"] == voice["id"]
+assert not selector.winfo_exists()
+app.worker.enqueue = original_enqueue
+app.open_voice_selector()
+root.update()
+app.voice_selector.event_generate("<Escape>")
+root.update()
+assert not app.voice_selector.winfo_exists() and app.current_voice()["id"] == voice["id"]
+
 # Pestañas, atajos y ajustes
 app.add_tab()
 assert len(app.tab_texts) == 2

@@ -402,6 +402,7 @@ class AjustesMixin:
                 (f"{pu.MOD_LABEL}+T", t("New tab")),
                 (f"{pu.MOD_LABEL}+W", t("Close tab")),
                 ("F5", t("Test the chosen voice")),
+                ("Ctrl+Shift+V", t("Choose a voice")),
                 ("Ctrl+1…9", t("Speak quick phrase 1–9")),
                 ("Ctrl+Shift+1…9", t("Select profile 1–9"))):
             fila = ctk.CTkFrame(p, fg_color="transparent")
