@@ -158,7 +158,7 @@ Verificación manual:
 
 ## FASE 7 — Fácil de empezar, accesible y siempre al día
 
-- [ ] Asistente de primer uso y prueba del micrófono
+- [x] Asistente de primer uso y prueba del micrófono
   criterio: la primera vez (o desde Ajustes → «Run setup again») un asistente de 3–4 pasos: idioma, elegir y escuchar una voz, comprobar el micrófono virtual (en Linux reproduce un tono por el 🎤 y lo capta desde su monitor para confirmar que llega señal; en Windows comprueba que VB-CABLE existe) y una pantalla con cómo elegirlo en la app que el usuario use (Discord, Telegram, WhatsApp… reutilizando las guías de «Use in other apps»), ofreciendo configurar la tecla de pulsar para hablar; se puede saltar; tests de la lógica de pasos y de la comprobación con señal simulada; gui_smoke recorre el asistente
 
 - [ ] Asistente de VB-CABLE en Windows
