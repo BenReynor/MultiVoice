@@ -1,8 +1,9 @@
 # UTF-8
-VSVersionInfo(
+# PyInstaller evaluates this expression from the repository root.
+(lambda version: VSVersionInfo(
   ffi=FixedFileInfo(
-    filevers=(2, 1, 0, 0),
-    prodvers=(2, 1, 0, 0),
+    filevers=tuple(map(int, version.split("."))) + (0,),
+    prodvers=tuple(map(int, version.split("."))) + (0,),
     mask=0x3f,
     flags=0x0,
     OS=0x40004,
@@ -17,13 +18,13 @@ VSVersionInfo(
         [
           StringStruct(u'CompanyName', u'BenReynor'),
           StringStruct(u'FileDescription', u'MultiVoice'),
-          StringStruct(u'FileVersion', u'2.1.0'),
+          StringStruct(u'FileVersion', version),
           StringStruct(u'InternalName', u'multivoice'),
           StringStruct(u'OriginalFilename', u'multivoice.exe'),
           StringStruct(u'ProductName', u'MultiVoice'),
-          StringStruct(u'ProductVersion', u'2.1.0')
+          StringStruct(u'ProductVersion', version)
         ])
     ]),
     VarFileInfo([VarStruct(u'Translation', [1033, 1200])])
   ]
-)
+))(__import__("runpy").run_path("version.py")["VERSION"])

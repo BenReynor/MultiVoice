@@ -231,6 +231,8 @@ class AjustesMixin:
     # -- secciones
     def _build_general(self, p):
         self._s_titulo(p, t("General"))
+        check_updates = tk.BooleanVar(value=self.cfg["check_updates"])
+        self._s_check(p, t("Check for updates at startup"), check_updates, "check_updates")
         self._s_etiqueta(p, t("Voice engine"))
         fila = ctk.CTkFrame(p, fg_color="transparent")
         fila.pack(fill="x", padx=24)

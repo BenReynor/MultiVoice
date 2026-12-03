@@ -11,12 +11,15 @@ import sys
 import tempfile
 import threading
 import tkinter as tk
+import webbrowser
 from datetime import datetime
+from time import monotonic
 from tkinter import ttk, filedialog
 from types import SimpleNamespace
 
 import customtkinter as ctk
 
+import actualizaciones
 import atajo
 import etiquetas
 import idioma
@@ -56,6 +59,8 @@ _HEX6 = re.compile(r"^#[0-9a-fA-F]{6}$")
 _HEX8 = re.compile(r"^#[0-9a-fA-F]{8}$")
 
 DEFAULT_CONFIG = {
+    "check_updates": True,
+    "ignored_version": "",
     "language": idioma.POR_DEFECTO,
     "setup_complete": False,
     "theme": temas.TEMA_POR_DEFECTO,
@@ -317,6 +322,7 @@ class TTSApp(PackMixin, AjustesMixin, BibliotecaMixin, ColaMixin, PerfilesMixin,
         idioma.set_idioma(self.cfg.get("language"))
         avance(t("Reading your settings…"), 0.05)
         self._save_job = None
+        self._update_poll_job = None
         self.theme, self.mode = temas.traducir_nombre(
             self.cfg.get("theme"), self.cfg.get("theme_mode"))
         if self.mode is None and temas.modos(self.theme):
@@ -381,8 +387,61 @@ class TTSApp(PackMixin, AjustesMixin, BibliotecaMixin, ColaMixin, PerfilesMixin,
         self.set_status(t("✅ Ready: pick an engine and a voice"))
         self._announce_virtual_device()
         avance(t("Ready"), 1.0)
+        if self.cfg.get("check_updates", True):
+            self._start_update_check()
         if not self.cfg.get("setup_complete"):
             self.root.after(500, self._first_setup)
+
+    def _start_update_check(self):
+        results = queue.SimpleQueue()
+
+        def check():
+            results.put(actualizaciones.check_latest())
+
+        # Socket timeouts do not cover a stalled DNS lookup. Bound the wait
+        # on the Tk side as well and let the daemon exit independently.
+        deadline = monotonic() + actualizaciones.REQUEST_TIMEOUT + 1
+        threading.Thread(target=check, daemon=True).start()
+        self._update_poll_job = self.root.after(100, self._poll_update, results, deadline)
+
+    def _poll_update(self, results, deadline):
+        self._update_poll_job = None
+        try:
+            release = results.get_nowait()
+        except queue.Empty:
+            if monotonic() < deadline and self.cfg["check_updates"]:
+                self._update_poll_job = self.root.after(100, self._poll_update, results, deadline)
+            return
+        if (release and self.cfg["check_updates"]
+                and release["version"] != self.cfg["ignored_version"]):
+            self._show_update(release)
+
+    def _show_update(self, release):
+        banner = self._reg(ctk.CTkFrame(self.root), self._paint_card)
+        banner.pack(fill="x", padx=12, pady=(6, 0), before=self.tabview)
+        title = ctk.CTkLabel(
+            banner, text=t("A new version is available: {version}", version=release["version"]),
+            font=self.font(bold=True))
+        self._reg(title, lambda w: w.configure(text_color=self._col("--text")))
+        title.pack(anchor="w", padx=8)
+        notes = ctk.CTkTextbox(banner, height=75, wrap="word", font=self.font())
+        self._reg(notes, self._paint_text)
+        notes.pack(fill="x", padx=8, pady=4)
+        notes.insert("1.0", release["notes"] or t("No release notes provided."))
+        notes.configure(state="disabled")
+        buttons = ctk.CTkFrame(banner, fg_color="transparent")
+        buttons.pack(fill="x", padx=8, pady=(0, 6))
+
+        self._btn(buttons, t("Download update"),
+                  lambda: webbrowser.open(release["url"])).pack(side="left", padx=(0, 6))
+
+        def ignore():
+            self.cfg["ignored_version"] = release["version"]
+            self._save_soon()
+            banner.destroy()
+
+        self._btn(buttons, t("Ignore this version"), ignore).pack(side="left")
+        self._btn(buttons, t("Close"), banner.destroy).pack(side="right")
 
     def _first_setup(self):
         if not self.cfg.get("setup_complete"):
@@ -1116,6 +1175,8 @@ class TTSApp(PackMixin, AjustesMixin, BibliotecaMixin, ColaMixin, PerfilesMixin,
 
     def on_close(self):
         self._stop_cola_timer()
+        if self._update_poll_job is not None:
+            self.root.after_cancel(self._update_poll_job)
         self._flush_config()
         self.worker.stop()
         self.worker.running = False

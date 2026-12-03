@@ -37,6 +37,17 @@ mv.tts_engine.platform_utils.config_dir = lambda: tmp
 mv.CONFIG_DIR = tmp
 mv.CONFIG_PATH = os.path.join(tmp, "nested", "config.json")  # se debe crear
 mv.DEFAULT_CONFIG["library_path"] = os.path.join(tmp, "lib")
+release = {"version": "v999.0.0", "notes": "Simulated release notes",
+           "url": mv.actualizaciones.RELEASE_PAGE + "download/v999.0.0/test.zip"}
+checked = []
+
+
+def fake_check_latest():
+    checked.append(True)
+    return release
+
+
+mv.actualizaciones.check_latest = fake_check_latest
 mv.setup_virtual_mic = lambda: []          # no tocar el servidor de audio
 mv.teardown_virtual_mic = lambda ids: None
 piper_local.data_dir = lambda: Path(tmp) / "piper"
@@ -71,6 +82,32 @@ assert [f for _, f in pasos] == sorted(f for _, f in pasos), "la barra retrocede
 assert carga.barra.get() == 1.0
 carga.cerrar()
 root.deiconify()
+root.after(250, root.quit)
+root.mainloop()
+assert checked == [True]
+update_title = t("A new version is available: {version}", version=release["version"])
+banner, = [frame for frame in root.pack_slaves()
+           if any(isinstance(child, ctk.CTkLabel) and child.cget("text") == update_title
+                  for child in frame.winfo_children())]
+assert banner.winfo_viewable()
+notes, = [child for child in banner.winfo_children() if isinstance(child, ctk.CTkTextbox)]
+assert notes.get("1.0", "end-1c") == release["notes"]
+buttons, = [child for child in banner.winfo_children() if isinstance(child, ctk.CTkFrame)]
+update_buttons = {child.cget("text"): child for child in buttons.winfo_children()}
+opened = []
+mv.webbrowser.open = opened.append
+update_buttons[t("Download update")].invoke()
+assert opened == [release["url"]]
+update_buttons[t("Ignore this version")].invoke()
+assert not banner.winfo_exists()
+app._flush_config()
+assert mv.load_config()["ignored_version"] == release["version"]
+root_panels = root.pack_slaves()
+app._start_update_check()
+root.after(200, root.quit)
+root.mainloop()
+assert checked == [True, True] and root.pack_slaves() == root_panels
+
 app.open_setup()
 wizard = app.setup_wizard
 assert wizard.steps.index == 0
@@ -171,6 +208,13 @@ assert win.winfo_exists() and isinstance(win, ctk.CTkToplevel), "Ajustes no es m
 assert win.winfo_toplevel() is win and win is not root
 assert list(app._sections) == ["General", "Audio", "Sonido robot", "Atajos", "Use in other apps"]
 assert app.settings_engine_menu.get() == mv.ENGINES["edge"], "motor vacío en Ajustes"
+update_check, = [widget for widget in app._sections["General"].winfo_children()
+                 if isinstance(widget, ctk.CTkCheckBox)
+                 and widget.cget("text") == t("Check for updates at startup")]
+assert update_check.get()
+update_check.toggle()
+app._flush_config()
+assert not mv.load_config()["check_updates"]
 fallback_label = f"Piper — {piper_voice.stem}"
 fallback_menu, = [widget for widget in app._sections["Audio"].winfo_children()
                   if isinstance(widget, ctk.CTkOptionMenu)]

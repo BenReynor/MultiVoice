@@ -14,6 +14,11 @@ _idioma = POR_DEFECTO
 
 # inglés → español
 _ES = {
+    "Check for updates at startup": "Buscar actualizaciones al arrancar",
+    "A new version is available: {version}": "Hay una nueva versión disponible: {version}",
+    "No release notes provided.": "No hay notas de la versión.",
+    "Download update": "Descargar actualización",
+    "Ignore this version": "Ignorar esta versión",
     'Set up VB-CABLE': 'Configurar VB-CABLE',
     'VB-CABLE is a virtual audio cable: MultiVoice plays into CABLE Input and your calling app receives CABLE Output as a microphone.': 'VB-CABLE es un cable de audio virtual: MultiVoice reproduce en CABLE Input y tu aplicación de llamadas recibe CABLE Output como micrófono.',  # noqa: E501
     '1. Open the official VB-Audio download page and download VB-CABLE for Windows.': '1. Abre la página oficial de descargas de VB-Audio y descarga VB-CABLE para Windows.',  # noqa: E501
