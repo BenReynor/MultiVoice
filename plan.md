@@ -105,7 +105,7 @@ con `t()` y su entrada en `_ES`, y todo funciona igual en Linux y Windows.
 - [B] Mezclar el micrófono real con la voz
   criterio: Ajustes → Audio «Include my real microphone» con selector de micrófono y volumen propio: en Linux se crea un loopback de PipeWire/PulseAudio del micrófono elegido al 🎤 (se quita al desactivarlo y al cerrar la app, igual que el 🎤); en Windows se explica cómo hacerlo con la escucha de VB-CABLE y se detecta si está activo; desactivado por defecto; tests del comando pactl generado, de la limpieza al cerrar y de que un fallo no rompe el 🎤
 
-- [ ] Limpiar el texto antes de leerlo
+- [B] Limpiar el texto antes de leerlo
   criterio: módulo `limpiar_texto.py` aplicado antes del diccionario de pronunciación, con opciones en Ajustes (todas activadas salvo la de emojis, que por defecto los lee por su nombre en el idioma de la voz): enlaces → «enlace»/«link», emojis → su nombre o nada, repeticiones largas recortadas («jajajajaja» → «jaja», «!!!!!» → «!»), formato de chat quitado (`**negrita**`, `*cursiva*`, `__subrayado__`, `~~tachado~~`, `||spoiler||`, `` `código` ``, menciones `<@123>`), y espacios repetidos; las etiquetas de la FASE 5 no se tocan; tests de cada regla y de un mensaje real mezclado
 
 - [ ] Funciona en cualquier app de llamadas
