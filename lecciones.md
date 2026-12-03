@@ -32,3 +32,8 @@ Añade las tuyas con el botón "+ Nueva lección" de la pestaña Memoria, o a ma
 - Síntoma: El gate falló antes de pasar: [GATE] ✗ juez: criterio NO cumplido (Ajustes solo ofrece Robot o Desactivado; no permite elegir una voz Piper descargada como respaldo.); [GATE] ✗ criterio: 98_criterio.py falló
 - Causa: [GATE] ✗ juez: criterio NO cumplido (Ajustes solo ofrece Robot o Desactivado; no permite elegir una voz Piper descargada como respaldo.) [GATE] ⏱ 01_ruff_python.py: 0.0 s [GATE] ⏱ 02_pytest_python.py: 1.2 s [GATE] ⏱ 90_multivoice.py: 21.9 s [GATE] juez: agente=codex (MODELO_JUEZ no aplica a codex) [GATE] ⏱ 98_criterio.py: 11.9 s
 - Prevención: Evita exactamente ese fallo y compruébalo con `.dedalo/estado/gate --solo 98_criterio.py` antes de terminar (98_criterio.py).
+
+## 2026-12-03 11:52 — Tarea bloqueada: Hablar mientras se genera y caché de audio
+- Síntoma: El agente no cumplió el criterio tras 2 intentos.
+- Causa: gate_fail en la iteración 6: [GATE] ✗ juez: criterio NO cumplido (Si la siguiente frase tarda más en generarse de lo que dura la anterior, se agota el audio y hay un corte audible.) [GATE] ⏱ 01_ruff_python.py: 0.0 s [GATE] ⏱ 02_pytest_python.py: 1.3 s [GATE] ⏱ 90_multivoice.py: 22.4 s [GATE] juez: agente=codex (MODELO_JUEZ no aplica a codex) [GATE] ⏱ 98_criterio.py: 20.4 s
+- Prevención: Reformular la tarea en plan.md, dividirla en pasos más pequeños o revisar los criterios.
