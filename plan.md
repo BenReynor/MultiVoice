@@ -96,7 +96,7 @@ con `t()` y su entrada en `_ES`, y todo funciona igual en Linux y Windows.
 - [B] Hablar mientras se genera y caché de audio
   criterio: un texto largo se parte por frases y empieza a sonar en cuanto está la primera mientras se generan las siguientes (sin cortes audibles entre frases ni cambios de orden); una caché local guarda cada audio generado con clave (motor, voz, ajustes, efectos, texto), con tope de tamaño configurable (por defecto 200 MB, se borra lo más antiguo) y botón «Vaciar caché» en Ajustes; repetir una frase rápida o del historial suena al instante; las frases rápidas se pregeneran en segundo plano al elegir perfil; tests: partir frases (abreviaturas, signos ¿?¡!, números), orden de reproducción, acierto/fallo de caché, tope de tamaño
 
-- [ ] Volumen igualado y botón Callar global
+- [x] Volumen igualado y botón Callar global
   criterio: el paso final de ffmpeg normaliza el volumen (loudnorm) para que todos los motores suenen parejos; opción en Ajustes → Audio (activada por defecto); «Detener» corta lo que suena y vacía la cola y tiene un atajo global: en Windows registrado por la app y en Linux mediante `multivoice --callar` (mismo mecanismo de instancia única que `--decir`), mostrado en Ajustes → Atajos con el botón de GNOME como el atajo de decir; tests de la orden `--callar` por instancia única y del filtro de normalización generado
 
 - [ ] Pulsar para hablar automático
