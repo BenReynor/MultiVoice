@@ -78,7 +78,7 @@ pesa más) y deja de quedarse callado sin red. Reglas para toda la fase: los tes
 nunca usan la red (listas de voces y descargas simuladas), los textos nuevos van
 con `t()` y su entrada en `_ES`, y todo funciona igual en Linux y Windows.
 
-- [ ] Todas las voces de Edge, en todos los idiomas
+- [x] Todas las voces de Edge, en todos los idiomas
   criterio: la lista de voces de Edge sale de `edge_tts.list_voices()` (todas las locales, no solo español) y se guarda en caché en la carpeta de config (se refresca como mucho una vez al día; sin red se usa la caché y, si no hay, la lista española actual de respaldo); cada voz tiene idioma, país, género y nombre legible; el texto de ayuda del motor deja de decir «14 Spanish voices» y muestra el total real; perfiles y frases con voces antiguas siguen funcionando; tests con una lista simulada (agrupar por idioma, caché vigente/caducada, sin red)
 
 - [ ] Selector de voces con idioma, buscador, escucha previa y favoritas
