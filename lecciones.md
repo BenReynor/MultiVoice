@@ -52,3 +52,8 @@ Añade las tuyas con el botón "+ Nueva lección" de la pestaña Memoria, o a ma
 - Síntoma: El agente no cumplió el criterio tras 2 intentos.
 - Causa: gate_fail en la iteración 10: [GATE] ✗ juez: criterio NO cumplido (Un enlace en negrita queda como «**enlace» y el diccionario puede modificar las etiquetas de la FASE 5.) [GATE] ⏱ 01_ruff_python.py: 0.0 s [GATE] ⏱ 02_pytest_python.py: 1.4 s [GATE] ⏱ 90_multivoice.py: 22.8 s [GATE] juez: agente=codex (MODELO_JUEZ no aplica a codex) [GATE] ⏱ 98_criterio.py: 26.1 s
 - Prevención: Reformular la tarea en plan.md, dividirla en pasos más pequeños o revisar los criterios.
+
+## 2026-12-03 12:30 — Tarea bloqueada: Motor de efectos encadenables
+- Síntoma: El agente no cumplió el criterio tras 2 intentos.
+- Causa: gate_fail en la iteración 12: [GATE] ✗ juez: criterio NO cumplido (Los perfiles guardados con motor Edge y voz Robot pierden el sonido metálico al migrar.) [GATE] ⏱ 01_ruff_python.py: 0.0 s [GATE] ⏱ 02_pytest_python.py: 5.1 s [GATE] ⏱ 90_multivoice.py: 22.9 s [GATE] juez: agente=codex (MODELO_JUEZ no aplica a codex) [GATE] ⏱ 98_criterio.py: 23.0 s
+- Prevención: Reformular la tarea en plan.md, dividirla en pasos más pequeños o revisar los criterios.

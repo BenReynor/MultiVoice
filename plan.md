@@ -127,7 +127,7 @@ con efectos encadenables, y el texto puede cambiar de voz, hacer pausas y meter
 sonidos a mitad de frase. Todos los efectos se aplican con ffmpeg (ya incluido),
 así que funcionan con todos los motores.
 
-- [ ] Motor de efectos encadenables
+- [B] Motor de efectos encadenables
   criterio: módulo `efectos.py` con un catálogo de efectos (id, nombre con `t()`, categoría, parámetro de intensidad 0–100) que genera la cadena de filtros de ffmpeg: tono y ritmo (tono, velocidad, vibrato, temblor), robots (robot/metal actual, alien, 8 bits, distorsión, radio militar), personajes (demonio, ardilla, gigante, fantasma, susurro, coro), lugares (eco, cueva, sala, catedral, baño, bajo el agua, exterior) y aparatos (teléfono, radio vieja, megáfono, walkie-talkie, estadio); un perfil guarda una lista ordenada de efectos con su intensidad (`efectos` en config.json); el «metal» actual del robot se migra a un efecto sin cambiar cómo suena; tests: cada efecto genera un filtro válido (ffmpeg lo acepta con un WAV corto de silencio generado en el test), el orden se respeta, migración del metal
 
 - [ ] Vista «Voice lab»
