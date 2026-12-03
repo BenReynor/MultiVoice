@@ -146,7 +146,7 @@ Verificación manual:
 
 ## FASE 6 — Diversión y comodidad para directos
 
-- [ ] Avatar PNGtuber
+- [x] Avatar PNGtuber
   criterio: ventana opcional «Avatar» que muestra una imagen con la boca cerrada y otra con la boca abierta (y opcional parpadeo) según el nivel del audio que suena (el mismo medidor del panel), con umbral y suavizado ajustables; fondo de color sólido configurable (verde por defecto) o transparente donde el sistema lo permita, para capturarla en OBS; las imágenes las elige el usuario (PNG/GIF) y se incluye un avatar sencillo de ejemplo propio; se puede asignar un avatar por perfil; tests de la lógica de boca abierta/cerrada con niveles simulados y gui_smoke abre la ventana
 
 - [ ] Atajos de perfil y órdenes para Stream Deck
