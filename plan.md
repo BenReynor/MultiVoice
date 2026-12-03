@@ -81,7 +81,7 @@ con `t()` y su entrada en `_ES`, y todo funciona igual en Linux y Windows.
 - [x] Todas las voces de Edge, en todos los idiomas
   criterio: la lista de voces de Edge sale de `edge_tts.list_voices()` (todas las locales, no solo español) y se guarda en caché en la carpeta de config (se refresca como mucho una vez al día; sin red se usa la caché y, si no hay, la lista española actual de respaldo); cada voz tiene idioma, país, género y nombre legible; el texto de ayuda del motor deja de decir «14 Spanish voices» y muestra el total real; perfiles y frases con voces antiguas siguen funcionando; tests con una lista simulada (agrupar por idioma, caché vigente/caducada, sin red)
 
-- [ ] Selector de voces con idioma, buscador, escucha previa y favoritas
+- [x] Selector de voces con idioma, buscador, escucha previa y favoritas
   criterio: siguiendo las skills ui-tokens y diseno-escritorio, el desplegable de voz se sustituye por un selector con filtro de idioma (por defecto el de la interfaz), filtro de motor, buscador (nombre, idioma, país), botón ▶ para escuchar una frase de prueba sin elegirla, estrella de favoritas (guardadas en config.json y mostradas arriba) y marcas «sin internet» / «requiere descarga»; se abre también con un atajo de teclado; gui_smoke abre el selector, filtra, marca una favorita y elige una voz Lo no especificado NO es motivo de rechazo.
 
 - [ ] Voces locales Piper descargables
