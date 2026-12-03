@@ -49,6 +49,8 @@ def normalizar(datos):
         "volume": _entero(datos.get("volume"), 0, -50, 50),
         "metal": _entero(datos.get("metal"), 0, 0, 100),
     }
+    if isinstance(datos.get("avatar"), dict):
+        resultado["avatar"] = copy.deepcopy(datos["avatar"])
     if "efectos" in datos:
         resultado["efectos"] = efectos.normalizar(datos["efectos"])
     if isinstance(datos.get("push_to_talk_key"), str):
@@ -138,7 +140,19 @@ class PerfilesMixin:
         self._reg(self.profile_menu, self._paint_menu)
         self.voice_lab_button = self._btn(parent, t("Voice lab"), self.open_voice_lab)
         self.voice_lab_button.pack(side="left", padx=(6, 0))
+        self.avatar_button = self._btn(parent, t("Avatar"), self.open_avatar)
+        self.avatar_button.pack(side="left", padx=(6, 0))
         self._refresh_profiles()
+
+    def open_avatar(self):
+        from avatar import Avatar
+        avatar = getattr(self, "avatar", None)
+        if avatar and avatar.win.winfo_exists():
+            avatar.win.lift()
+            avatar.settings.deiconify()
+            avatar.settings.lift()
+        else:
+            self.avatar = Avatar(self)
 
     def open_voice_lab(self):
         from voice_lab import VoiceLab
@@ -158,6 +172,7 @@ class PerfilesMixin:
         v = self.current_voice()
         anterior = cargar(self.cfg, self.cfg.get("active_profile", "")) or {}
         return {
+            **({"avatar": anterior["avatar"]} if "avatar" in anterior else {}),
             **({"efectos": anterior["efectos"]} if "efectos" in anterior else {}),
             "engine": self.current_engine, "voice": v["label"],
             "rate": self.sliders["rate"].get(),

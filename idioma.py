@@ -14,6 +14,20 @@ _idioma = POR_DEFECTO
 
 # inglés → español
 _ES = {
+    "Avatar": "Avatar",
+    "Avatar settings": "Ajustes del avatar",
+    "Settings apply to the active profile": "Los ajustes se aplican al perfil activo",
+    "Closed mouth image": "Imagen con boca cerrada",
+    "Open mouth image": "Imagen con boca abierta",
+    "Use example avatar": "Usar avatar de ejemplo",
+    "Background color": "Color de fondo",
+    "Transparent background (if supported)": "Fondo transparente (si se admite)",
+    "Mouth threshold": "Umbral de la boca",
+    "Smoothing": "Suavizado",
+    "Could not open the image": "No se pudo abrir la imagen",
+    "Transparent background is not supported; using a solid color":
+        "El fondo transparente no está disponible; se usa un color sólido",
+
     "Interpret tags": "Interpretar etiquetas",
     "Unknown sound: {name}": "Sonido desconocido: {name}",
     "Unknown profile: {name}": "Perfil desconocido: {name}",

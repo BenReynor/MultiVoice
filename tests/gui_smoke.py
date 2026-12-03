@@ -85,6 +85,12 @@ assert app.btn_speak.cget("text").endswith("Hablar" if IDIOMA == "es" else "Spea
 assert app.btn_stop.cget("text").endswith("Detener" if IDIOMA == "es" else "Stop")
 assert app.lbl_engine.cget("text") == ("Motor" if IDIOMA == "es" else "Engine")
 
+app.open_avatar()
+root.update()
+app.avatar.tick(0.8)
+assert app.avatar.win.winfo_exists()
+app.avatar.close()
+
 # Cada tema (y cada modo) se aplica sin error y cambia los colores
 for tema, _nombre in temas.lista_temas():
     for modo in temas.modos(tema) or (None,):

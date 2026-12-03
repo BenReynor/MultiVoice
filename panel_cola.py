@@ -162,6 +162,9 @@ class ColaMixin:
             self.now_bar.set(cola.progreso())
             # sube de golpe y baja poco a poco, como un vúmetro
             self._nivel_visible = max(cola.nivel(), self._nivel_visible * 0.8)
+        avatar = getattr(self, "avatar", None)
+        if avatar and avatar.win.winfo_exists():
+            avatar.tick(self._nivel_visible)
         self.level_bar.set(self._nivel_visible)
         n = self._nivel_visible
         self.level_bar.configure(progress_color=self._col(
