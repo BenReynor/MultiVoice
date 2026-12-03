@@ -40,8 +40,7 @@ def has_signal(data):
 def check_microphone(platform=None, runner=subprocess.run, popen=subprocess.Popen):
     platform = platform or sys.platform
     if platform.startswith('win'):
-        device = tts_engine.find_virtual_output()
-        return bool(device and 'cable' in device[1].lower())
+        return bool(tts_engine.find_vb_cable())
     if not platform.startswith('linux'):
         return False
     try:
@@ -185,6 +184,8 @@ class SetupWizard:
                 if self.win.winfo_exists() and self.steps.index == 2:
                     self.result.configure(text=t('Signal detected.') if ok else t('No signal detected. Check the virtual microphone and try again.'))  # noqa: E501
                     self.test_button.configure(state='normal')
+                    if not ok and sys.platform.startswith('win'):
+                        self.app.open_vb_cable_guide()
             try:
                 self.app.root.after(0, update)
             except RuntimeError:

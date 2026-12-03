@@ -457,6 +457,27 @@ def find_virtual_output():
     return None
 
 
+def find_vb_cable(refresh=False):
+    """Find the VB-CABLE playback endpoint, optionally refreshing PortAudio."""
+    if not sys.platform.startswith("win"):
+        return None
+    try:
+        import sounddevice as sd
+        if refresh:
+            # PortAudio snapshots devices at initialization; rebuild that snapshot
+            # so a cable installed while MultiVoice is open can be found.
+            sd._terminate()
+            sd._initialize()
+        devices = sd.query_devices()
+        for index, device in enumerate(devices):
+            name = str(device.get("name", ""))
+            if device.get("max_output_channels", 0) > 0 and "cable input" in name.lower():
+                return index, name
+    except Exception:
+        return None
+    return None
+
+
 class _SdPlayer:
     """sounddevice player with the same interface as subprocess.Popen."""
 

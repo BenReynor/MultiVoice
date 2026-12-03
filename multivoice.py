@@ -416,14 +416,23 @@ class TTSApp(PackMixin, AjustesMixin, BibliotecaMixin, ColaMixin, PerfilesMixin,
         return tts_engine.find_virtual_output() is not None
 
     def _announce_virtual_device(self):
-        """Warn about the virtual mic status on Windows at startup."""
-        if sys.platform.startswith("linux"):
+        """Offer setup when Windows has no VB-CABLE playback endpoint."""
+        if not sys.platform.startswith("win"):
             return
-        found = tts_engine.find_virtual_output()
+        found = tts_engine.find_vb_cable()
         if found:
             self.set_status(t("🎤 Virtual cable: {name}", name=found[1]))
         else:
             self.set_status(t("No virtual cable: install VB-CABLE"))
+            self.root.after(250, self.open_vb_cable_guide)
+
+    def open_vb_cable_guide(self):
+        from vb_cable_guide import VBCableGuide
+        guide = getattr(self, "vb_cable_guide", None)
+        if guide and guide.win.winfo_exists():
+            guide.win.lift()
+        else:
+            self.vb_cable_guide = VBCableGuide(self)
 
     def _reload_voices(self):
         """Reload the voice list for the current engine."""

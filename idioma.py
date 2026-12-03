@@ -14,6 +14,15 @@ _idioma = POR_DEFECTO
 
 # inglés → español
 _ES = {
+    'Set up VB-CABLE': 'Configurar VB-CABLE',
+    'VB-CABLE is a virtual audio cable: MultiVoice plays into CABLE Input and your calling app receives CABLE Output as a microphone.': 'VB-CABLE es un cable de audio virtual: MultiVoice reproduce en CABLE Input y tu aplicación de llamadas recibe CABLE Output como micrófono.',  # noqa: E501
+    '1. Open the official VB-Audio download page and download VB-CABLE for Windows.': '1. Abre la página oficial de descargas de VB-Audio y descarga VB-CABLE para Windows.',  # noqa: E501
+    '2. Extract the download, then run the installer as administrator.': '2. Descomprime la descarga y ejecuta el instalador como administrador.',  # noqa: E501
+    '3. Restart Windows to finish installing the driver. Then open MultiVoice and select CABLE Output in your calling app.': '3. Reinicia Windows para terminar la instalación del controlador. Después abre MultiVoice y elige CABLE Output en tu aplicación de llamadas.',  # noqa: E501
+    'Open official download page': 'Abrir página oficial de descarga',
+    'Check again': 'Comprobar de nuevo',
+    'VB-CABLE was not found. Complete the steps above, then check again.': 'No se encontró VB-CABLE. Completa los pasos anteriores y vuelve a comprobar.',  # noqa: E501
+
     'Run setup again': 'Repetir configuración',
     'Setup': 'Configuración inicial',
     'Skip setup': 'Saltar configuración',

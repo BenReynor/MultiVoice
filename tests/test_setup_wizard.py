@@ -31,7 +31,7 @@ def test_linux_monitor_signal_and_silence(monkeypatch):
 
 
 def test_windows_checks_cable(monkeypatch):
-    monkeypatch.setattr(wizard.tts_engine, 'find_virtual_output', lambda: (1, 'CABLE Input'))
+    monkeypatch.setattr(wizard.tts_engine, 'find_vb_cable', lambda: (1, 'CABLE Input'))
     assert wizard.check_microphone('win32')
-    monkeypatch.setattr(wizard.tts_engine, 'find_virtual_output', lambda: None)
+    monkeypatch.setattr(wizard.tts_engine, 'find_vb_cable', lambda: None)
     assert not wizard.check_microphone('win32')
