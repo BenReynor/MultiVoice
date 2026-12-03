@@ -167,7 +167,7 @@ Verificación manual:
 - [B] Accesibilidad
   criterio: toda la ventana principal, Ajustes, el selector de voces y el Voice lab se pueden usar solo con teclado (orden de tabulación lógico, foco visible en todos los temas, Enter/Espacio activan, Esc cierra); Ajustes → General tiene «Text size» (90–150 %) que escala toda la interfaz; los botones solo con icono tienen texto alternativo o tooltip; tests: gui_smoke recorre con Tab los controles principales y aplica el tamaño 150 % sin errores
 
-- [ ] Aviso de versión nueva
+- [x] Aviso de versión nueva
   criterio: al arrancar (opción en Ajustes, activada por defecto) se consulta la última release de GitHub (`/repos/BenReynor/MultiVoice/releases/latest`) con tiempo límite corto y sin bloquear la ventana; si hay una versión mayor, un aviso discreto con las notas y el enlace de descarga para el sistema del usuario; «Ignorar esta versión»; sin red no molesta; la app conoce su propia versión (constante única usada también por el empaquetado); tests de comparación de versiones y con respuestas simuladas (más nueva, igual, error)
 
 - [ ] AppImage para Linux
