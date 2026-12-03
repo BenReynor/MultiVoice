@@ -37,3 +37,8 @@ Añade las tuyas con el botón "+ Nueva lección" de la pestaña Memoria, o a ma
 - Síntoma: El agente no cumplió el criterio tras 2 intentos.
 - Causa: gate_fail en la iteración 6: [GATE] ✗ juez: criterio NO cumplido (Si la siguiente frase tarda más en generarse de lo que dura la anterior, se agota el audio y hay un corte audible.) [GATE] ⏱ 01_ruff_python.py: 0.0 s [GATE] ⏱ 02_pytest_python.py: 1.3 s [GATE] ⏱ 90_multivoice.py: 22.4 s [GATE] juez: agente=codex (MODELO_JUEZ no aplica a codex) [GATE] ⏱ 98_criterio.py: 20.4 s
 - Prevención: Reformular la tarea en plan.md, dividirla en pasos más pequeños o revisar los criterios.
+
+## 2026-12-03 12:01 — Tarea bloqueada: Pulsar para hablar automático
+- Síntoma: El agente no cumplió el criterio tras 2 intentos.
+- Causa: gate_fail en la iteración 8: [GATE] ✗ juez: criterio NO cumplido (Si pynput falla al soltar, se pierde la tecla sin reintentar. La cola tampoco detecta códigos de error del reproductor.) [GATE] ⏱ 01_ruff_python.py: 0.0 s [GATE] ⏱ 02_pytest_python.py: 1.4 s [GATE] ⏱ 90_multivoice.py: 22.3 s [GATE] juez: agente=codex (MODELO_JUEZ no aplica a codex) [GATE] ⏱ 98_criterio.py: 28.1 s
+- Prevención: Reformular la tarea en plan.md, dividirla en pasos más pequeños o revisar los criterios.

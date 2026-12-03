@@ -99,7 +99,7 @@ con `t()` y su entrada en `_ES`, y todo funciona igual en Linux y Windows.
 - [x] Volumen igualado y botón Callar global
   criterio: el paso final de ffmpeg normaliza el volumen (loudnorm) para que todos los motores suenen parejos; opción en Ajustes → Audio (activada por defecto); «Detener» corta lo que suena y vacía la cola y tiene un atajo global: en Windows registrado por la app y en Linux mediante `multivoice --callar` (mismo mecanismo de instancia única que `--decir`), mostrado en Ajustes → Atajos con el botón de GNOME como el atajo de decir; tests de la orden `--callar` por instancia única y del filtro de normalización generado
 
-- [ ] Pulsar para hablar automático
+- [B] Pulsar para hablar automático
   criterio: Ajustes → Audio «Push-to-talk key»: si se configura una tecla (captura con «Press a key…»), MultiVoice la mantiene pulsada mientras suena cada audio (con un margen configurable de 150 ms antes y después) y la suelta al terminar, al pulsar Callar o si algo falla (nunca se queda pulsada); en Windows y en Linux con X11 funciona (pynput); en Linux con Wayland la opción aparece desactivada con la explicación de que el sistema no lo permite y la recomendación de usar detección de voz en la app de llamadas; tests con un teclado simulado: pulsa al empezar, suelta al terminar, suelta tras error y tras Callar, cola de varios audios seguidos sin soltar entre medias
 
 - [ ] Mezclar el micrófono real con la voz
