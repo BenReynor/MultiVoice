@@ -13,6 +13,7 @@ import customtkinter as ctk
 import atajo
 import idioma
 import piper_local
+import pulsar_hablar
 import platform_utils as pu
 from idioma import t
 
@@ -293,10 +294,53 @@ class AjustesMixin:
         self._s_check(p, t("Queue audio (do not interrupt)"), self.queue_var,
                       "queue_enabled")
         self._s_check(p, t("Normalize volume"), self.normalize_var, "normalize_audio")
+        self._build_push_to_talk(p)
         self._build_offline_fallback(p)
         self._s_etiqueta(p, t("Library"))
         self._s_check(p, t("Save every spoken audio"), self.auto_save_var,
                       "auto_save")
+
+    def _build_push_to_talk(self, p):
+        self._s_etiqueta(p, t("Push-to-talk key"))
+        row = ctk.CTkFrame(p, fg_color="transparent")
+        row.pack(fill="x", padx=24, pady=4)
+        available = pulsar_hablar.disponible()
+        button = ctk.CTkButton(row, text=self.cfg.get("ptt_key") or t("Press a key…"),
+                               font=self.font(), state="normal" if available else "disabled")
+        self._paint_button(button, True)
+        button.pack(side="left")
+
+        def capture():
+            button.configure(text=t("Press a key…"))
+            button.focus_set()
+            def receive(event):
+                button.unbind("<KeyPress>")
+                key = pulsar_hablar.tecla_tk(event)
+                self.cfg["ptt_key"] = key
+                button.configure(text=key)
+                self._save_soon()
+                return "break"
+            button.bind("<KeyPress>", receive)
+
+        def clear():
+            button.unbind("<KeyPress>")
+            self.cfg["ptt_key"] = ""
+            button.configure(text=t("Press a key…"))
+            self._save_soon()
+
+        button.configure(command=capture)
+        self.ptt_key_button = button
+        clear_button = ctk.CTkButton(row, text=t("Clear"), command=clear, width=80,
+                                     font=self.font(),
+                                     state="normal" if available else "disabled")
+        self._paint_button(clear_button, False)
+        clear_button.pack(side="left", padx=8)
+        if not available:
+            self._s_etiqueta(p, t("Wayland does not allow simulated keys. Use voice detection in your calling app."),
+                             ayuda=True)
+        else:
+            self._s_slider(p, t("Push-to-talk margin"), "ptt_margin_ms", 0, 1000,
+                           unit=" ms", default=150)
 
     def _build_offline_fallback(self, p):
         self._s_etiqueta(p, t("Offline fallback voice"))
@@ -368,7 +412,7 @@ class AjustesMixin:
             self._s_etiqueta(scroll, name)
             self._s_etiqueta(scroll, description, ayuda=True)
         self._s_etiqueta(scroll, t("Push-to-talk key for the active profile"))
-        self._s_etiqueta(scroll, t("Save the key you configured in the other app as a reminder. MultiVoice does not press it automatically; hold it yourself while audio plays."), ayuda=True)  # noqa: E501
+        self._s_etiqueta(scroll, t("Save the key you configured in the other app as a reminder."), ayuda=True)  # noqa: E501
         self.ptt_profile_entry = ctk.CTkEntry(scroll, width=200, font=self.font())
         self.ptt_profile_entry.pack(anchor="w", padx=24, pady=4)
         import perfiles

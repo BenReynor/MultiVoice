@@ -489,6 +489,7 @@ class _SdPlayer:
     def __init__(self, wav_path, device):
         self._stop = threading.Event()
         self._done = threading.Event()
+        self._returncode = 0
         self.device = device
         self.thread = threading.Thread(target=self._run, args=(wav_path,),
                                        daemon=True)
@@ -512,13 +513,14 @@ class _SdPlayer:
                             break
                         stream.write(data)
         except Exception as exc:
+            self._returncode = 1
             print(t("MultiVoice: playback error ({error})", error=exc),
                   file=sys.stderr)
         finally:
             self._done.set()
 
     def poll(self):
-        return 0 if self._done.is_set() else None
+        return self._returncode if self._done.is_set() else None
 
     def terminate(self):
         self._stop.set()

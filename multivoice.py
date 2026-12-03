@@ -25,6 +25,7 @@ import etiquetas
 import idioma
 import instancia
 import medidor
+import pulsar_hablar
 import temas
 import tts_engine
 from ajustes import ENGINES, AjustesMixin
@@ -79,6 +80,8 @@ DEFAULT_CONFIG = {
     "atajo_global": atajo.ATAJO_POR_DEFECTO,
     "atajo_callar": atajo.ATAJO_CALLAR_POR_DEFECTO,
     "normalize_audio": True,
+    "ptt_key": "",
+    "ptt_margin_ms": 150,
     "interpret_tags": True,
 }
 
@@ -147,28 +150,40 @@ class SpeechWorker:
         self.on_clear = on_clear
         self.on_save = on_save
         self.cancel_event = threading.Event()
+        self.ptt = pulsar_hablar.PulsarHablar()
         threading.Thread(target=self._run, daemon=True).start()
 
     def _run(self):
+        try:
+            self._drain_queue()
+        finally:
+            with self.lock:
+                self.ptt.release()
+
+    def _drain_queue(self):
         while self.running:
             job = self.q.get()
             if job is None:
                 break
             item = self.cola.avanzar()
             if item is None:           # lo quitaron de la cola antes de tocarle
+                with self.lock:
+                    if self.q.empty():
+                        self.ptt.release()
                 continue
             job = item.job
             generation = job["_generation"]
             completado = False
             fallback_job = None
             tag_warnings = []
-            self._changed()
-            self.busy = True
-            self.status_cb(t("🔊 Speaking..."))
-            self.cancel_event.clear()
-            tmp_dir = tempfile.mkdtemp(prefix="multivoice_")
-            tmp = os.path.join(tmp_dir, "speech.wav")
+            tmp_dir = None
+            margin = 0
             try:
+                self.busy = True
+                self._changed()
+                self.status_cb(t("🔊 Speaking..."))
+                tmp_dir = tempfile.mkdtemp(prefix="multivoice_")
+                tmp = os.path.join(tmp_dir, "speech.wav")
                 if job["engine"] == soundboard.MOTOR:
                     wav = job["opts"]["file"]    # ya convertido: no se borra
                 else:
@@ -227,6 +242,14 @@ class SpeechWorker:
                     if generation != self.generation:
                         continue
                     self.cancel_event.clear()
+                    cfg = self.fallback_config()
+                    pressed = self.ptt.press(cfg.get("ptt_key", "")) if not job.get("preview") else False
+                    margin = max(0, min(2000, int(cfg.get("ptt_margin_ms", 150)))) / 1000
+                if pressed and self.cancel_event.wait(margin):
+                    continue
+                with self.lock:
+                    if generation != self.generation:
+                        continue
                     if job.get("preview"):
                         procs = tts_engine.play_wav(wav, local_only=True)
                     else:
@@ -234,6 +257,11 @@ class SpeechWorker:
                     self.procs = procs
                 self.cola.iniciar_audio(duracion, niveles)
                 self._wait_procs(procs)
+                if generation == self.generation:
+                    for proc in procs:
+                        code = proc.poll()
+                        if code not in (0, None):
+                            raise RuntimeError(f"Audio player exited with code {code}")
                 with self.lock:
                     self.procs = []
                 if generation == self.generation:
@@ -250,7 +278,14 @@ class SpeechWorker:
                 if generation == self.generation:
                     self.status_cb(t("⚠️ Error: {error}", error=e))
             finally:
-                shutil.rmtree(tmp_dir, ignore_errors=True)
+                if completado and self.ptt.key is not None:
+                    self.cancel_event.wait(margin)
+                with self.lock:
+                    self.procs = []
+                    if not completado or self.q.empty():
+                        self.ptt.release()
+                if tmp_dir is not None:
+                    shutil.rmtree(tmp_dir, ignore_errors=True)
                 self.cola.terminar(completado)
                 self.busy = False
                 self._changed()
@@ -288,29 +323,31 @@ class SpeechWorker:
         if active and not job.get("queue"):
             self.stop()
         self.stop_requested = False
-        job = dict(job, _generation=self.generation)
-        self.cola.encolar(job)
-        self.q.put(True)
+        with self.lock:
+            job = dict(job, _generation=self.generation)
+            self.cola.encolar(job)
+            self.q.put(True)
         self._changed()
 
     def stop(self):
         self.status_cb(t("⏹ Stopped"))
         with self.lock:
             self.generation += 1
+            self.cancel_event.set()
+            self.ptt.release()
             for p in self.procs:
                 try:
                     p.terminate()
                 except Exception:
                     pass
             self.procs = []
-        self.cancel_event.set()
-        self.stop_requested = True
-        while True:
-            try:
-                self.q.get_nowait()
-            except queue.Empty:
-                break
-        self.cola.vaciar()
+            self.stop_requested = True
+            while True:
+                try:
+                    self.q.get_nowait()
+                except queue.Empty:
+                    break
+            self.cola.vaciar()
         self._changed()
 
 

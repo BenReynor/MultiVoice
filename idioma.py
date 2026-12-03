@@ -14,6 +14,13 @@ _idioma = POR_DEFECTO
 
 # inglés → español
 _ES = {
+    "Push-to-talk key": "Tecla para pulsar y hablar",
+    "Press a key…": "Pulsa una tecla…",
+    "Push-to-talk margin": "Margen de pulsar y hablar",
+    "Wayland does not allow simulated keys. Use voice detection in your calling app.":
+        "Wayland no permite simular teclas. Usa detección de voz en tu aplicación de llamadas.",
+    "Save the key you configured in the other app as a reminder.":
+        "Guarda la tecla configurada en la otra aplicación como recordatorio.",
     'Browse Piper voices': 'Explorar voces de Piper',
     'Cancelling…': 'Cancelando…',
     'Could not load the online catalogue: {error}': 'No se pudo cargar el catálogo en línea: {error}',
