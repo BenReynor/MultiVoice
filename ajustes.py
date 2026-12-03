@@ -268,6 +268,7 @@ class AjustesMixin:
         self._s_etiqueta(p, t("After speaking"))
         self._s_check(p, t("Clear the text after speaking"), self.auto_clear_var,
                       "auto_clear")
+        self._s_check(p, t("Interpret tags"), self.tags_var, "interpret_tags")
         self._s_etiqueta(p, t("Playback"))
         self._s_check(p, t("Queue audio (do not interrupt)"), self.queue_var,
                       "queue_enabled")
@@ -385,6 +386,7 @@ class AjustesMixin:
 
     def _build_atajos(self, p):
         self._s_titulo(p, t("Shortcuts"))
+        self._s_etiqueta(p, t("Inline tags: [voice:Profile] changes voice; [pause:seconds] adds silence; [sound:name] inserts a soundboard sound; [effect:id]text[/effect] applies an effect. Spanish names voz, pausa, sonido and efecto also work. Effects cannot be nested."), ayuda=True)  # noqa: E501
         for k, v in (
                 (f"{pu.MOD_LABEL}+Enter", t("Speak the current tab")),
                 ("Enter", t("Speak from the editor")),

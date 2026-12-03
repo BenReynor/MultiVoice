@@ -14,6 +14,11 @@ _idioma = POR_DEFECTO
 
 # inglés → español
 _ES = {
+    "Interpret tags": "Interpretar etiquetas",
+    "Unknown sound: {name}": "Sonido desconocido: {name}",
+    "Unknown profile: {name}": "Perfil desconocido: {name}",
+    "Tag warning: {tags}": "Aviso de etiquetas: {tags}",
+    "Inline tags: [voice:Profile] changes voice; [pause:seconds] adds silence; [sound:name] inserts a soundboard sound; [effect:id]text[/effect] applies an effect. Spanish names voz, pausa, sonido and efecto also work. Effects cannot be nested.": "Etiquetas: [voz:Perfil] cambia la voz; [pausa:segundos] inserta silencio; [sonido:nombre] inserta un sonido; [efecto:id]texto[/efecto] aplica un efecto. También se aceptan voice, pause, sound y effect. Los efectos no se pueden anidar.",  # noqa: E501
     'Pitch and rhythm': 'Tono y ritmo',
     'Vibrato': 'Vibrato',
     'Tremolo': 'Temblor',

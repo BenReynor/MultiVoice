@@ -18,6 +18,7 @@ from types import SimpleNamespace
 import customtkinter as ctk
 
 import atajo
+import etiquetas
 import idioma
 import instancia
 import medidor
@@ -69,6 +70,7 @@ DEFAULT_CONFIG = {
     "atajo_global": atajo.ATAJO_POR_DEFECTO,
     "atajo_callar": atajo.ATAJO_CALLAR_POR_DEFECTO,
     "normalize_audio": True,
+    "interpret_tags": True,
 }
 
 
@@ -150,6 +152,7 @@ class SpeechWorker:
             generation = job["_generation"]
             completado = False
             fallback_job = None
+            tag_warnings = []
             self._changed()
             self.busy = True
             self.status_cb(t("🔊 Speaking..."))
@@ -162,9 +165,38 @@ class SpeechWorker:
                 else:
                     args = SimpleNamespace(**job["opts"])
                     args.normalize = self.fallback_config().get("normalize_audio", True)
-                    text = self.pronunciar(job["text"])
+                    cfg = self.fallback_config()
+                    segments, tag_warnings = (etiquetas.analizar(job["text"])
+                                               if cfg.get("interpret_tags", True) else ([], []))
+                    tagged = cfg.get("interpret_tags", True) and bool(etiquetas.PATRON.search(job["text"]))
+                    text = self.pronunciar(job["text"]) if not tagged else job["text"]
                     try:
-                        wav = tts_engine.synthesize(text, job["engine"], args, tmp)
+                        if tagged:
+                            def synth_segment(texto, engine, opciones, destino,
+                                              cfg=cfg, generation=generation, job=job):
+                                nonlocal fallback_job
+                                try:
+                                    return tts_engine.synthesize(texto, engine, opciones, destino)
+                                except Exception:
+                                    selected = cfg.get("offline_fallback_voice", "robot")
+                                    if (generation != self.generation or engine not in ("edge", "gtts")
+                                            or selected == "disabled"):
+                                        raise
+                                    local_engine, local_args, label = self._fallback_voice(selected, cfg)
+                                    local_args.efectos = getattr(opciones, "efectos", [])
+                                    local_args.normalize = cfg.get("normalize_audio", True)
+                                    fallback_job = dict(job, engine=local_engine, opts=vars(local_args),
+                                                        voice_label=label)
+                                    return tts_engine.synthesize(texto, local_engine, local_args, destino)
+                            wav, warnings = etiquetas.combinar(
+                                segments, job, cfg, tmp_dir, self.pronunciar,
+                                synth_segment, soundboard.carpeta(CONFIG_DIR))
+                            tag_warnings.extend(warnings)
+                            if wav is None:
+                                self.status_cb(t("Tag warning: {tags}", tags=", ".join(tag_warnings)))
+                                continue
+                        else:
+                            wav = tts_engine.synthesize(text, job["engine"], args, tmp)
                     except Exception:
                         cfg = self.fallback_config()
                         selected = cfg.get("offline_fallback_voice", "robot")
@@ -201,7 +233,9 @@ class SpeechWorker:
                         self.on_clear(job.get("widget"))
                     if job.get("widget") is not None and self.on_save:
                         self.on_save(fallback_job or job)
-                    if fallback_job is None:
+                    if tag_warnings:
+                        self.status_cb(t("Tag warning: {tags}", tags=", ".join(dict.fromkeys(tag_warnings))))
+                    elif fallback_job is None:
                         self.status_cb(t("✅ Done"))
             except Exception as e:
                 if generation == self.generation:
@@ -541,6 +575,7 @@ class TTSApp(AjustesMixin, BibliotecaMixin, ColaMixin, PerfilesMixin,
         self.btn_add.pack(side="left", padx=(0, 6))
         self.btn_del = self._btn(opts, t("✕ Close"), self.delete_current_tab)
         self.btn_del.pack(side="left")
+        self.tags_var = tk.BooleanVar(value=self.cfg.get("interpret_tags", True))
         self.normalize_var = tk.BooleanVar(value=self.cfg.get("normalize_audio", True))
         self.auto_clear_var = tk.BooleanVar(value=self.cfg.get("auto_clear", True))
         self.queue_var = tk.BooleanVar(value=self.cfg.get("queue_enabled", True))
@@ -987,6 +1022,14 @@ class TTSApp(AjustesMixin, BibliotecaMixin, ColaMixin, PerfilesMixin,
                               font=ctk.CTkFont(family=pu.TEXT_FONT, size=14),
                               undo=True)
         text.pack(fill="both", expand=True, padx=4, pady=4)
+        text._textbox.tag_configure("inline_tag", foreground=self._col("--accent"))
+        def color_tags(event=None):
+            widget = text._textbox
+            widget.tag_remove("inline_tag", "1.0", "end")
+            for match in etiquetas.PATRON.finditer(widget.get("1.0", "end-1c")):
+                widget.tag_add("inline_tag", f"1.0+{match.start()}c", f"1.0+{match.end()}c")
+        text.bind("<KeyRelease>", color_tags, add="+")
+        text.bind("<<Paste>>", lambda event: text.after_idle(color_tags), add="+")
         text.bind("<Return>", lambda e: (self.speak(text), "break")[1])
         text.bind(f"<{pu.MOD}-Return>", lambda e: (self.speak(text), "break")[1])
         self.tab_texts[name] = text
