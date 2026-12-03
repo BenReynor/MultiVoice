@@ -1,4 +1,5 @@
 """Cuadro «Decir» siempre encima, instancia única y atajo global (mezcla para TTSApp)."""
+import queue
 import sys
 import tkinter as tk
 
@@ -6,36 +7,68 @@ import customtkinter as ctk
 
 import atajo
 import instancia
+import perfiles
 from idioma import t
 
 
 class DecirRapidoMixin:
     decir_win = None
     servidor = None
+    _ordenes_timer = None
     atajo_win = None
     atajo_callar_win = None
 
     # ---------- Instancia única ----------
-    def iniciar_instancia(self, servidor):
-        """Recibe las órdenes de otras ejecuciones (`multivoice --decir`)."""
+    def iniciar_instancia(self, servidor, pendientes):
+        """Atiende las órdenes de otras ejecuciones en el hilo de Tk."""
         self.servidor = servidor
-        if servidor is not None:
-            servidor.al_mensaje = lambda cmd: self.root.after(
-                0, self.atender_orden, cmd)
         self.registrar_atajo_global()
+        self._ordenes_timer = self.root.after(0, self._atender_pendientes, pendientes)
+
+    def _atender_pendientes(self, pendientes):
+        self._ordenes_timer = self.root.after(50, self._atender_pendientes, pendientes)
+        # Limita el trabajo de cada turno para que Tk siga atendiendo la ventana.
+        for _ in range(32):
+            try:
+                cmd = pendientes.get_nowait()
+            except queue.Empty:
+                break
+            self.atender_orden(cmd)
 
     def atender_orden(self, cmd):
-        if cmd == instancia.CMD_DECIR:
+        if isinstance(cmd, dict):
+            valor = cmd["valor"]
+            if cmd["cmd"] == instancia.CMD_DECIR:
+                self.decir_texto(valor)
+            elif cmd["cmd"] == instancia.CMD_FRASE:
+                self.decir_numero(valor)
+            elif cmd["cmd"] == instancia.CMD_PERFIL:
+                self.seleccionar_perfil(valor)
+        elif cmd == instancia.CMD_DECIR:
             self.abrir_decir()
         elif cmd == instancia.CMD_CALLAR:
             self.worker.stop()
-        else:
+        elif cmd == instancia.CMD_MOSTRAR:
             try:
                 self.root.deiconify()
                 self.root.lift()
                 self.root.focus_force()
             except tk.TclError:
                 pass
+
+    def seleccionar_perfil(self, nombre):
+        if self.apply_profile(nombre):
+            self._refresh_profiles()
+            return True
+        self.set_status(t("⚠️ Profile not found: {name}", name=nombre))
+        return False
+
+    def seleccionar_perfil_numero(self, numero):
+        nombres = perfiles.nombres(self.cfg)
+        if 1 <= numero <= len(nombres):
+            return self.seleccionar_perfil(nombres[numero - 1])
+        self.set_status(t("⚠️ No profile for Ctrl+Shift+{n}", n=numero))
+        return False
 
     # ---------- Atajo global (solo Windows) ----------
     def registrar_atajo_global(self):

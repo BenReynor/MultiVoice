@@ -1076,7 +1076,18 @@ class TTSApp(PackMixin, AjustesMixin, BibliotecaMixin, ColaMixin, PerfilesMixin,
         for n in range(1, frases.MAX_ATAJOS + 1):
             self.root.bind(f"<{pu.MOD}-Key-{n}>",
                            lambda e, n=n: (self.decir_numero(n), "break")[1])
+            self.root.bind(f"<Control-Shift-Key-{n}>", self._atajo_perfil)
+        self.root.bind("<Control-Shift-KeyPress>", self._atajo_perfil)
         self.root.protocol("WM_DELETE_WINDOW", self.on_close)
+
+    def _atajo_perfil(self, event):
+        # X11 reports physical row keycodes 10–18; Windows uses virtual keys 49–57.
+        inicio = 49 if sys.platform.startswith("win") else 10
+        numero = event.keycode - inicio + 1
+        if 1 <= numero <= 9:
+            self.seleccionar_perfil_numero(numero)
+            return "break"
+        return None
 
     def on_close(self):
         self._stop_cola_timer()
@@ -1087,6 +1098,8 @@ class TTSApp(PackMixin, AjustesMixin, BibliotecaMixin, ColaMixin, PerfilesMixin,
         teardown_virtual_mic(self.mic_ids)
         if self.servidor is not None:
             self.servidor.cerrar()
+        if self._ordenes_timer is not None:
+            self.root.after_cancel(self._ordenes_timer)
         if self.atajo_win is not None:
             self.atajo_win.detener()
         if self.atajo_callar_win is not None:
@@ -1097,7 +1110,11 @@ class TTSApp(PackMixin, AjustesMixin, BibliotecaMixin, ColaMixin, PerfilesMixin,
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     # Instancia única: si ya hay una abierta se le avisa y se sale
-    servidor, avisada = instancia.arrancar(argv, lambda cmd: None)
+    orden_inicial = instancia.comando_de_args(argv)
+    pendientes = queue.Queue()
+    if orden_inicial != instancia.CMD_MOSTRAR:
+        pendientes.put(orden_inicial)
+    servidor, avisada = instancia.arrancar(argv, pendientes.put)
     if servidor is None:
         if not avisada:
             print("MultiVoice: ya hay una instancia abierta, pero no responde.",
@@ -1112,9 +1129,7 @@ def main(argv=None):
     app = TTSApp(root, progreso=carga.paso)
     carga.cerrar()
     root.deiconify()
-    app.iniciar_instancia(servidor)
-    if instancia.comando_de_args(argv) == instancia.CMD_DECIR:
-        root.after(300, app.abrir_decir)
+    app.iniciar_instancia(servidor, pendientes)
     root.mainloop()
 
 

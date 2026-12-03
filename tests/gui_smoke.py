@@ -413,6 +413,54 @@ assert not app.decir_win.winfo_exists()
 app.open_settings("Atajos")
 root.update()
 app.settings_win.destroy()
+root.focus_force()
+root.update()
+
+# Ctrl+Shift sigue el orden de los perfiles aunque Shift cambie el símbolo.
+visto.clear()
+for n in range(3, 10):
+    mv.perfiles.guardar(app.cfg, f"Profile {n}", app._profile_snapshot())
+keycode = 49 if sys.platform.startswith("win") else 10
+for n, nombre in enumerate(mv.perfiles.nombres(app.cfg)):
+    root.event_generate("<KeyPress>", keycode=keycode + n, state=0x5)
+    assert app.cfg["active_profile"] == nombre
+    assert app.profile_menu.get() == nombre
+assert not visto
+
+# Entrega por el socket antes del mainloop y en turnos posteriores de Tk.
+pendientes = queue.Queue()
+servidor, _ = instancia.arrancar([], pendientes.put, puerto=0)
+assert servidor is not None
+assert instancia.enviar({"cmd": "perfil", "valor": "Robot"}, servidor.puerto)
+app.registrar_atajo_global = lambda: False
+app.iniciar_instancia(servidor, pendientes)
+paradas = []
+stop = app.worker.stop
+
+
+def registrar_callar():
+    paradas.append(True)
+    root.quit()
+
+
+def lanzar_ordenes():
+    for argv in (["--decir", "Texto vía Stream Deck"], ["--frase", "1"],
+                 ["--perfil", "Profile 9"], ["--callar"]):
+        segundo, enviado = instancia.arrancar(argv, lambda cmd: None, puerto=servidor.puerto)
+        assert segundo is None and enviado
+
+
+app.worker.stop = registrar_callar
+root.after(150, lanzar_ordenes)
+limite = root.after(3000, root.quit)
+root.mainloop()
+root.after_cancel(limite)
+app.worker.stop = stop
+assert [job["text"] for job in visto] == ["Texto vía Stream Deck", "Hola a todos"]
+assert visto[0]["engine"] == "robot", visto[0]
+assert app.cfg["active_profile"] == app.profile_menu.get() == "Profile 9"
+assert paradas == [True]
+assert not app.decir_win.winfo_exists()
 app._save_soon()
 app.on_close()
 assert os.path.isfile(mv.CONFIG_PATH), "config.json no se escribió"

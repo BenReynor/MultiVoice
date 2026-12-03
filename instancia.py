@@ -4,6 +4,7 @@ La primera ejecución escucha en un socket local (127.0.0.1); si el puerto ya
 está ocupado, ya hay una instancia abierta: se le manda el mensaje y se sale.
 El mensaje es una línea JSON {"cmd": ...}; solo se aceptan órdenes conocidas.
 """
+import argparse
 import json
 import socket
 import threading
@@ -11,21 +12,54 @@ import threading
 PUERTO = 47653
 CMD_DECIR = "decir"      # abrir el cuadro para escribir y decir
 CMD_CALLAR = "callar"
+CMD_FRASE = "frase"
+CMD_PERFIL = "perfil"
 CMD_MOSTRAR = "mostrar"  # traer la ventana principal al frente
-COMANDOS = (CMD_DECIR, CMD_CALLAR, CMD_MOSTRAR)
-_MAX = 4096
+COMANDOS = (CMD_DECIR, CMD_CALLAR, CMD_MOSTRAR, CMD_FRASE, CMD_PERFIL)
+_MAX = 65536
 
 
 def comando_de_args(argv):
-    """Orden que pide la línea de comandos: --decir, o mostrar la ventana."""
-    return CMD_CALLAR if "--callar" in argv else CMD_DECIR if "--decir" in argv else CMD_MOSTRAR
+    """Parse one command, retaining the original no-argument shortcut."""
+    parser = argparse.ArgumentParser()
+    grupo = parser.add_mutually_exclusive_group()
+    grupo.add_argument("--decir", nargs="?", const=None, default=argparse.SUPPRESS)
+    grupo.add_argument("--frase", type=int)
+    grupo.add_argument("--perfil")
+    grupo.add_argument("--callar", action="store_true")
+    args = parser.parse_args(argv)
+    if hasattr(args, "decir"):
+        return CMD_DECIR if args.decir is None else {"cmd": CMD_DECIR, "valor": args.decir}
+    if args.frase is not None:
+        if not 1 <= args.frase <= 9:
+            parser.error("--frase must be between 1 and 9")
+        return {"cmd": CMD_FRASE, "valor": args.frase}
+    if args.perfil is not None:
+        return {"cmd": CMD_PERFIL, "valor": args.perfil}
+    return CMD_CALLAR if args.callar else CMD_MOSTRAR
+
+
+def _validar(mensaje):
+    if not isinstance(mensaje, dict):
+        return None
+    cmd = mensaje.get("cmd")
+    if cmd not in COMANDOS:
+        return None
+    if "valor" not in mensaje:
+        return cmd if cmd in (CMD_DECIR, CMD_CALLAR, CMD_MOSTRAR) else None
+    valor = mensaje["valor"]
+    if cmd == CMD_FRASE and type(valor) is int and 1 <= valor <= 9:
+        return {"cmd": cmd, "valor": valor}
+    if cmd in (CMD_DECIR, CMD_PERFIL) and isinstance(valor, str) and valor.strip():
+        return {"cmd": cmd, "valor": valor}
+    return None
 
 
 def enviar(cmd, puerto=PUERTO, timeout=2.0):
     """Manda una orden a la instancia abierta. True si la recibió."""
     try:
         with socket.create_connection(("127.0.0.1", puerto), timeout) as s:
-            s.sendall((json.dumps({"cmd": cmd}) + "\n").encode("utf-8"))
+            s.sendall((json.dumps(cmd if isinstance(cmd, dict) else {"cmd": cmd}) + "\n").encode("utf-8"))
             return s.recv(8) == b"ok\n"
     except OSError:
         return False
@@ -33,7 +67,7 @@ def enviar(cmd, puerto=PUERTO, timeout=2.0):
 
 class Servidor:
     """Escucha órdenes de otras ejecuciones y llama a `al_mensaje(cmd)`
-    (desde un hilo propio: la interfaz debe replanificarlo con root.after)."""
+    desde su propio hilo."""
 
     def __init__(self, al_mensaje, puerto=PUERTO):
         self.al_mensaje = al_mensaje
@@ -64,15 +98,15 @@ class Servidor:
                         if not trozo:
                             break
                         datos += trozo
-                    cmd = json.loads(datos.decode("utf-8")).get("cmd")
+                    cmd = _validar(json.loads(datos.decode("utf-8")))
                 except (OSError, ValueError, AttributeError):
                     continue
-                if cmd in COMANDOS:
+                if cmd is not None:
+                    self.al_mensaje(cmd)
                     try:
                         con.sendall(b"ok\n")
                     except OSError:
                         pass
-                    self.al_mensaje(cmd)
 
     def cerrar(self):
         try:

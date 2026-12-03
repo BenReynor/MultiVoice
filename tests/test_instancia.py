@@ -66,7 +66,9 @@ def test_ordenes_desconocidas_o_rotas_se_ignoran():
     recibidos = []
     srv, _ = instancia.arrancar([], recibidos.append, puerto=0)
     try:
-        for basura in (b"no es json\n", b'{"cmd": "rm -rf"}\n', b"[1]\n"):
+        for basura in (b"no es json\n", b'{"cmd": "rm -rf"}\n', b"[1]\n",
+                       b'{"cmd": "frase", "valor": 0}\n', b'{"cmd": "perfil"}\n',
+                       b'{"cmd": "decir", "valor": false}\n'):
             with socket.create_connection(("127.0.0.1", srv.puerto), 2) as c:
                 c.sendall(basura)
                 c.settimeout(2)
@@ -75,8 +77,7 @@ def test_ordenes_desconocidas_o_rotas_se_ignoran():
         assert instancia.enviar(instancia.CMD_MOSTRAR, srv.puerto)
     finally:
         srv.cerrar()
-    assert recibidos in ([], [instancia.CMD_MOSTRAR])
-    assert "rm -rf" not in recibidos
+    assert recibidos == [instancia.CMD_MOSTRAR]
 
 
 def test_a_pynput():
@@ -189,3 +190,53 @@ def test_atajo_gnome_callar_independiente():
     atajo.crear_atajo_gnome("ctrl+alt+s", "multivoice --callar", run, callar=True)
     assert any("multivoice-callar/" in str(c) for c in llamadas)
     assert any(c[-1] == "multivoice --callar" for c in llamadas)
+
+
+@pytest.mark.parametrize("argv, esperado", [
+    (["--decir", "¡Hola, cómo estás!"], {"cmd": instancia.CMD_DECIR, "valor": "¡Hola, cómo estás!"}),
+    (["--frase", "2"], {"cmd": instancia.CMD_FRASE, "valor": 2}),
+    (["--perfil", "Voz favorita"], {"cmd": instancia.CMD_PERFIL, "valor": "Voz favorita"}),
+])
+def test_orden_con_argumentos_por_instancia_unica(argv, esperado):
+    recibidos, hecho = [], threading.Event()
+    srv, _ = instancia.arrancar([], lambda cmd: (recibidos.append(cmd), hecho.set()), puerto=0)
+    try:
+        srv2, enviado = instancia.arrancar(argv, lambda cmd: None, puerto=srv.puerto)
+        assert srv2 is None and enviado
+        _esperar(hecho)
+        assert recibidos == [esperado]
+    finally:
+        srv.cerrar()
+
+
+def test_atender_ordenes_y_perfiles():
+    from decir_rapido import DecirRapidoMixin
+
+    class App(DecirRapidoMixin):
+        cfg = {"profiles": {"Uno": {}, "Dos": {}}}
+
+        def __init__(self):
+            self.llamadas = []
+            self.worker = types.SimpleNamespace(stop=lambda: self.llamadas.append("stop"))
+
+        def decir_texto(self, texto):
+            self.llamadas.append(("texto", texto))
+
+        def decir_numero(self, n):
+            self.llamadas.append(("frase", n))
+
+        def apply_profile(self, nombre):
+            self.llamadas.append(("perfil", nombre))
+            return True
+
+        def _refresh_profiles(self):
+            pass
+
+    app = App()
+    app.atender_orden({"cmd": "decir", "valor": "hola"})
+    app.atender_orden({"cmd": "frase", "valor": 2})
+    app.atender_orden({"cmd": "perfil", "valor": "Uno"})
+    app.atender_orden("callar")
+    app.seleccionar_perfil_numero(2)
+    assert app.llamadas == [("texto", "hola"), ("frase", 2), ("perfil", "Uno"),
+                            "stop", ("perfil", "Dos")]

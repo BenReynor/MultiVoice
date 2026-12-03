@@ -392,7 +392,9 @@ class AjustesMixin:
                 ("Enter", t("Speak from the editor")),
                 (f"{pu.MOD_LABEL}+T", t("New tab")),
                 (f"{pu.MOD_LABEL}+W", t("Close tab")),
-                ("F5", t("Test the chosen voice"))):
+                ("F5", t("Test the chosen voice")),
+                ("Ctrl+1…9", t("Speak quick phrase 1–9")),
+                ("Ctrl+Shift+1…9", t("Select profile 1–9"))):
             fila = ctk.CTkFrame(p, fg_color="transparent")
             fila.pack(fill="x", padx=24, pady=4)
             ctk.CTkLabel(fila, text=k, width=140, anchor="w",
@@ -400,6 +402,14 @@ class AjustesMixin:
                          text_color=self._col("--accent")).pack(side="left")
             ctk.CTkLabel(fila, text=v, font=self.font(),
                          text_color=self._col("--text-2")).pack(side="left")
+        self._s_etiqueta(p, t("For Stream Deck, system shortcuts or scripts, run these commands. "
+                              "Use the path to multivoice.exe on Windows. Quote text and profile "
+                              "names containing spaces."), ayuda=True)
+        self._s_etiqueta(p, 'multivoice --decir "Hello there"\nmultivoice --frase 1\n'
+                         'multivoice --perfil "Narrador"\nmultivoice --callar', ayuda=True)
+        self._s_etiqueta(p, t("Say text directly, play a quick phrase (1–9), select a saved "
+                              "profile by name, or stop playback and clear the queue. "
+                              "MultiVoice opens if it is not running."), ayuda=True)
         self._build_atajo_global(p)
         self._build_atajo_callar(p)
 

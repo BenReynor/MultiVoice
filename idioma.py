@@ -14,6 +14,20 @@ _idioma = POR_DEFECTO
 
 # inglés → español
 _ES = {
+    "⚠️ Profile not found: {name}": "⚠️ Perfil no encontrado: {name}",
+    "⚠️ No profile for Ctrl+Shift+{n}": "⚠️ No hay perfil para Ctrl+Shift+{n}",
+    "Speak quick phrase 1–9": "Decir frase rápida 1–9",
+    "Select profile 1–9": "Elegir perfil 1–9",
+    "For Stream Deck, system shortcuts or scripts, run these commands. "
+    "Use the path to multivoice.exe on Windows. Quote text and profile names containing spaces.":
+        "Para Stream Deck, atajos del sistema o scripts, ejecuta estos comandos. "
+        "En Windows, usa la ruta a multivoice.exe. Pon entre comillas los textos y nombres "
+        "de perfil con espacios.",
+    "Say text directly, play a quick phrase (1–9), select a saved profile by name, "
+    "or stop playback and clear the queue. MultiVoice opens if it is not running.":
+        "Di un texto directamente, reproduce una frase rápida (1–9), elige un perfil guardado "
+        "por nombre o detén la reproducción y vacía la cola. MultiVoice se abre si está cerrado.",
+
     "Avatar": "Avatar",
     "Avatar settings": "Ajustes del avatar",
     "Settings apply to the active profile": "Los ajustes se aplican al perfil activo",
