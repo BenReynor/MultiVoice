@@ -130,7 +130,7 @@ así que funcionan con todos los motores.
 - [B] Motor de efectos encadenables
   criterio: módulo `efectos.py` con un catálogo de efectos (id, nombre con `t()`, categoría, parámetro de intensidad 0–100) que genera la cadena de filtros de ffmpeg: tono y ritmo (tono, velocidad, vibrato, temblor), robots (robot/metal actual, alien, 8 bits, distorsión, radio militar), personajes (demonio, ardilla, gigante, fantasma, susurro, coro), lugares (eco, cueva, sala, catedral, baño, bajo el agua, exterior) y aparatos (teléfono, radio vieja, megáfono, walkie-talkie, estadio); un perfil guarda una lista ordenada de efectos con su intensidad (`efectos` en config.json); el «metal» actual del robot se migra a un efecto sin cambiar cómo suena; tests: cada efecto genera un filtro válido (ffmpeg lo acepta con un WAV corto de silencio generado en el test), el orden se respeta, migración del metal
 
-- [ ] Vista «Voice lab»
+- [x] Vista «Voice lab»
   criterio: siguiendo las skills ui-tokens y diseno-escritorio, una vista nueva para editar el personaje del perfil activo: añadir efectos por categoría, reordenarlos, quitar, deslizador de intensidad, ▶ escuchar el resultado con una frase de prueba o el texto actual, y guardar en el perfil; ajustes listos incluidos (p. ej. «Robot», «Narrador de terror», «Locutor de radio», «Demonio», «Ardilla», «Fantasma», «Teléfono») que se aplican con un clic y luego se pueden retocar; gui_smoke abre la vista, añade dos efectos, cambia el orden y guarda
 
 - [ ] Etiquetas dentro del texto

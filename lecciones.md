@@ -57,3 +57,8 @@ Añade las tuyas con el botón "+ Nueva lección" de la pestaña Memoria, o a ma
 - Síntoma: El agente no cumplió el criterio tras 2 intentos.
 - Causa: gate_fail en la iteración 12: [GATE] ✗ juez: criterio NO cumplido (Los perfiles guardados con motor Edge y voz Robot pierden el sonido metálico al migrar.) [GATE] ⏱ 01_ruff_python.py: 0.0 s [GATE] ⏱ 02_pytest_python.py: 5.1 s [GATE] ⏱ 90_multivoice.py: 22.9 s [GATE] juez: agente=codex (MODELO_JUEZ no aplica a codex) [GATE] ⏱ 98_criterio.py: 23.0 s
 - Prevención: Reformular la tarea en plan.md, dividirla en pasos más pequeños o revisar los criterios.
+
+## 2026-12-03 14:26 — Corregida en reintento: Vista «Voice lab»
+- Síntoma: El gate falló antes de pasar: [GATE] ✗ juez: criterio NO cumplido (Los selectores y deslizadores ignoran los tokens del tema; las frases con perfil propio omiten sus efectos.); [GATE] ✗ criterio: 98_criterio.py falló
+- Causa: [GATE] ✗ juez: criterio NO cumplido (Los selectores y deslizadores ignoran los tokens del tema; las frases con perfil propio omiten sus efectos.) [GATE] ⏱ 01_ruff_python.py: 0.0 s [GATE] ⏱ 02_pytest_python.py: 1.3 s [GATE] ⏱ 90_multivoice.py: 24.5 s [GATE] juez: agente=codex (MODELO_JUEZ no aplica a codex) [GATE] ⏱ 98_criterio.py: 24.7 s
+- Prevención: Evita exactamente ese fallo y compruébalo con `.dedalo/estado/gate --solo 98_criterio.py` antes de terminar (98_criterio.py).
