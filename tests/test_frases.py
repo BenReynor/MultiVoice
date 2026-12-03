@@ -108,7 +108,14 @@ def test_frases_viajan_por_config_json(tmp_path, monkeypatch):
     assert frases.frases(otra, "Mías") == [{"text": "Hola", "profile": "Narrador"}]
 
 
-def test_job_con_perfil_propio():
+def test_job_con_perfil_propio(monkeypatch, tmp_path):
+    import tts_engine
+
+    async def sin_red():
+        raise OSError("offline")
+
+    monkeypatch.setattr(tts_engine.platform_utils, "config_dir", lambda: str(tmp_path))
+    monkeypatch.setattr(tts_engine.edge_tts, "list_voices", sin_red)
     cfg = {"profiles": {}}
     perfiles.guardar(cfg, "R", {"engine": "robot", "voice": "🤖 Robot Sound",
                                 "rate": 0, "pitch": 0, "volume": 0, "metal": 50})

@@ -7,6 +7,8 @@
 #       [--save FILE] [--no-play]
 import argparse
 import asyncio
+import json
+import time
 import os
 import shutil
 import subprocess
@@ -18,6 +20,7 @@ import edge_tts
 from gtts import gTTS
 
 from idioma import t
+import platform_utils
 
 ROBOT_VOICE = "🤖 Robot Sound"
 SAMPLE_RATE = 48000
@@ -106,11 +109,98 @@ def _espeak_env():
     return env
 
 
-def list_voices(engine="edge"):
+CACHE_SECONDS = 24 * 60 * 60
+
+
+def _edge_voice(raw):
+    """Convert the service metadata to the common voice representation."""
+    voice_id = raw["ShortName"]
+    locale = raw.get("Locale") or "-".join(voice_id.split("-")[:2])
+    parts = locale.split("-")
+    language, country = parts[0], parts[-1] if len(parts) > 1 else ""
+    name = raw.get("FriendlyName") or voice_id.split("-")[-1].removesuffix("Neural")
+    gender = raw.get("Gender", "Unknown")
+    legacy = next((label for label, vid, _ in SPANISH_VOICES if vid == voice_id), None)
+    return {"id": voice_id, "label": legacy or f"{name} — {locale} ({gender})",
+            "name": name, "language": language, "country": country,
+            "locale": locale, "gender": gender, "engine": "edge"}
+
+
+def _fallback_voices():
+    return [_edge_voice({"ShortName": vid, "Gender": gender})
+            for _, vid, gender in SPANISH_VOICES]
+
+
+def group_voices_by_language(voices):
+    groups = {}
+    for voice in voices:
+        groups.setdefault(voice["language"], []).append(voice)
+    return dict(sorted(groups.items()))
+
+
+def _edge_voices(config_dir=None):
+    path = os.path.join(config_dir or platform_utils.config_dir(), "edge_voices.json")
+    cache = {}
+    try:
+        with open(path, encoding="utf-8") as f:
+            cache = json.load(f)
+        if not isinstance(cache, dict):
+            cache = {}
+    except (OSError, ValueError):
+        pass
+    raw = cache.get("voices", [])
+    try:
+        voices = [_edge_voice(v) for v in raw]
+    except (TypeError, KeyError, AttributeError):
+        voices = []
+    now = time.time()
+    try:
+        age = now - float(cache.get("checked", 0))
+    except (TypeError, ValueError):
+        age = CACHE_SECONDS
+    if 0 <= age < CACHE_SECONDS:
+        return voices or _fallback_voices()
+    try:
+        async def fetch():
+            return await asyncio.wait_for(edge_tts.list_voices(), timeout=10)
+        fresh = asyncio.run(fetch())
+        converted = [_edge_voice(v) for v in fresh]
+        if converted:
+            raw, voices = fresh, converted
+    except Exception:
+        pass
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        # Atomic replacement keeps the previous catalogue if writing fails.
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=os.path.dirname(path),
+                                         delete=False) as f:
+            temporary = f.name
+            json.dump({"checked": now, "voices": raw if voices else []}, f)
+        try:
+            os.replace(temporary, path)
+        finally:
+            if os.path.exists(temporary):
+                os.remove(temporary)
+    except (OSError, TypeError, ValueError):
+        pass
+    return voices or _fallback_voices()
+
+
+def find_voice(voices, value):
+    """Resolve both legacy labels and saved service identifiers."""
+    match = next((voice for voice in voices
+                  if value in (voice["label"], voice["id"])), None)
+    if match is None and any(v.get("engine") == "edge" for v in voices):
+        match = next((v for v in _fallback_voices()
+                      if value in (v["label"], v["id"])), None)
+    return match
+
+
+def list_voices(engine="edge", config_dir=None):
     """Return the list of available voices for the given engine."""
     if engine == "edge":
-        return [{"label": name, "id": vid, "gender": g, "engine": "edge"}
-                for name, vid, g in SPANISH_VOICES]
+        voices = _edge_voices(config_dir)
+        return [v for group in group_voices_by_language(voices).values() for v in group]
     elif engine == "gtts":
         # gTTS uses language codes, not specific voices
         return [

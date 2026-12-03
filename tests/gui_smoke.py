@@ -26,6 +26,11 @@ import temas  # noqa: E402
 from idioma import t  # noqa: E402
 
 tmp = tempfile.mkdtemp(prefix="mv_gui_")
+async def fake_edge_voices():
+    return []
+
+mv.tts_engine.edge_tts.list_voices = fake_edge_voices
+mv.tts_engine.platform_utils.config_dir = lambda: tmp
 mv.CONFIG_DIR = tmp
 mv.CONFIG_PATH = os.path.join(tmp, "nested", "config.json")  # se debe crear
 mv.DEFAULT_CONFIG["library_path"] = os.path.join(tmp, "lib")

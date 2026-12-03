@@ -11,7 +11,12 @@ import tts_engine  # noqa: E402
 
 
 def check_engines():
-    edge = tts_engine.list_voices("edge")
+    async def fake_voices():
+        return []
+
+    tts_engine.edge_tts.list_voices = fake_voices
+    with tempfile.TemporaryDirectory() as directory:
+        edge = tts_engine.list_voices("edge", directory)
     gtts = tts_engine.list_voices("gtts")
     robot = tts_engine.list_voices("robot")
     assert len(edge) == 14, f"edge voices: {len(edge)}"
@@ -22,16 +27,23 @@ def check_engines():
 
 
 def check_edge_synth():
-    if not shutil.which("ffmpeg"):
-        print("edge synth: SKIP (no ffmpeg)")
-        return
-    out = os.path.join(tempfile.gettempdir(), "smoke_edge.wav")
+    class FakeCommunicate:
+        def __init__(self, text, **options):
+            assert text == "hi" and options["voice"] == "es-MX-JorgeNeural"
+
+        async def save(self, path):
+            with open(path, "wb") as f:
+                f.write(b"simulated audio")
+
+    original = tts_engine.edge_tts.Communicate
+    tts_engine.edge_tts.Communicate = FakeCommunicate
     try:
-        wav = tts_engine.edge_synth("hi", "es-MX-JorgeNeural", 0, 0, 0, out)
-        assert os.path.exists(wav) and os.path.getsize(wav) > 1000
-        print("edge synth OK")
-    except Exception as exc:  # no network on CI: do not break the build
-        print(f"edge synth: SKIP ({exc!r})")
+        with tempfile.TemporaryDirectory() as directory:
+            out = os.path.join(directory, "edge.mp3")
+            assert tts_engine.edge_synth("hi", "es-MX-JorgeNeural", 0, 0, 0, out) == out
+            assert os.path.getsize(out) > 0
+    finally:
+        tts_engine.edge_tts.Communicate = original
 
 
 def check_robot_synth():

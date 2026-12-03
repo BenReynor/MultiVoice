@@ -290,8 +290,11 @@ class TTSApp(AjustesMixin, BibliotecaMixin, ColaMixin, PerfilesMixin,
         self.bind_shortcuts()
         labels = [v["label"] for v in self.voices]
         saved_voice = self.cfg.get("voice", "")
-        self.voice_combo.set(saved_voice if saved_voice in labels
-                             else self.voices[0]["label"])
+        saved = tts_engine.find_voice(self.voices, saved_voice)
+        if saved and saved["label"] not in labels:
+            self.voices.insert(0, saved)
+            self.voice_combo.configure(values=[v["label"] for v in self.voices])
+        self.voice_combo.set(saved["label"] if saved else labels[0])
         self.engine_menu.set(ENGINES[self.current_engine])
         self._set_slider("rate", self.cfg.get("rate", 0))
         self._set_slider("pitch", self.cfg.get("pitch", 0))
@@ -333,7 +336,7 @@ class TTSApp(AjustesMixin, BibliotecaMixin, ColaMixin, PerfilesMixin,
 
     def _reload_voices(self):
         """Reload the voice list for the current engine."""
-        self.voices = tts_engine.list_voices(self.current_engine)
+        self.voices = tts_engine.list_voices(self.current_engine, CONFIG_DIR)
         if self.current_engine == "robot":
             # For the robot, make sure it is in the list
             labels = [v["label"] for v in self.voices]
@@ -781,7 +784,8 @@ class TTSApp(AjustesMixin, BibliotecaMixin, ColaMixin, PerfilesMixin,
                                        "Raise «Metal» for more distortion."))
         elif engine == "edge":
             self.hint.configure(text=t("✨ Neural voices (need internet). "
-                                       "Microsoft Edge: 14 Spanish voices."))
+                                       "Microsoft Edge: {count} voices.",
+                                       count=sum(v["engine"] == "edge" for v in self.voices)))
         elif engine == "gtts":
             self.hint.configure(text=t("🌐 Google TTS (needs internet). "
                                        "Several languages; no voice settings."))

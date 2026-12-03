@@ -154,9 +154,13 @@ class PerfilesMixin:
             return False
         self._on_engine_changed(p["engine"] if p["engine"] in self.engines_ids()
                                 else None)
-        labels = [v["label"] for v in self.voices]
-        if p["voice"] in labels:
-            self.voice_combo.set(p["voice"])
+        import tts_engine
+        voice = tts_engine.find_voice(self.voices, p["voice"])
+        if voice:
+            if voice not in self.voices:
+                self.voices.insert(0, voice)
+                self.voice_combo.configure(values=[v["label"] for v in self.voices])
+            self.voice_combo.set(voice["label"])
         for key in ("rate", "pitch", "volume"):
             self._set_slider(key, p[key])
         self.metal_slider.set(p["metal"])

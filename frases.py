@@ -167,7 +167,7 @@ def job_desde_perfil(texto, perfil):
     from multivoice import ROBOT_VOICE  # import tardío: evita el ciclo
     engine = perfil["engine"]
     voces = tts_engine.list_voices(engine)
-    voz = next((v for v in voces if v["label"] == perfil["voice"]), None)
+    voz = tts_engine.find_voice(voces, perfil["voice"])
     if perfil["voice"] == ROBOT_VOICE:
         engine = "robot"
     elif voz is None and voces:

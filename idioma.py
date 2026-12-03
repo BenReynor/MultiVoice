@@ -43,8 +43,8 @@ _ES = {
     "Metal": "Metal",
     "🤖 Robot sound: deep, robotic voice. Raise «Metal» for more distortion.":
         "🤖 Sonido robot: voz grave y robótica. Sube «Metal» para más distorsión.",
-    "✨ Neural voices (need internet). Microsoft Edge: 14 Spanish voices.":
-        "✨ Voces neuronales (necesitan internet). Microsoft Edge: 14 voces en español.",
+    "✨ Neural voices (need internet). Microsoft Edge: {count} voices.":
+        "✨ Voces neuronales (necesitan internet). Microsoft Edge: {count} voces.",
     "🌐 Google TTS (needs internet). Several languages; no voice settings.":
         "🌐 Google TTS (necesita internet). Varios idiomas; sin ajustes de voz.",
     "✨ Voices available.": "✨ Voces disponibles.",
