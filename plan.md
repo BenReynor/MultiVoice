@@ -136,7 +136,7 @@ así que funcionan con todos los motores.
 - [x] Etiquetas dentro del texto
   criterio: módulo `etiquetas.py` que interpreta `[voz:Perfil]`, `[pausa:segundos]`, `[sonido:nombre del soundboard]` y `[efecto:id] … [/efecto]` (sin distinguir mayúsculas; acepta también `[voice:…]`, `[pause:…]`, `[sound:…]`, `[effect:…]`), divide el texto en tramos y los dice en orden en un solo audio continuo; una etiqueta desconocida o un perfil/sonido inexistente se muestra en la barra de estado y se dice el resto; opción «Interpretar etiquetas» en Ajustes (activada); el editor colorea las etiquetas y la ayuda (Ajustes → Atajos o un botón «?») las explica; tests del analizador (anidado no permitido, valores inválidos, texto sin etiquetas igual que hoy) y de la combinación de tramos
 
-- [ ] Paquetes para compartir
+- [x] Paquetes para compartir
   criterio: «Export pack» guarda en un archivo `.mvpack` (zip con JSON) los perfiles elegidos con sus efectos, las frases rápidas, el diccionario y, opcionalmente, los sonidos del soundboard; «Import pack» muestra lo que contiene, avisa de choques de nombres (renombrar, reemplazar u omitir) y lo añade; un paquete nunca incluye claves, rutas personales ni la biblioteca; se rechazan paquetes corruptos, con rutas fuera del paquete (zip slip) o de más de 50 MB; tests de exportar → importar, choques de nombres y paquetes maliciosos
 
 Verificación manual:
