@@ -301,6 +301,9 @@ def list_voices(engine="edge", config_dir=None):
         return _espeak_voices()
     elif engine == "windows":
         return _windows_voices()
+    elif engine == "piper":
+        return [dict(v, offline=True, language=v["id"].split("_")[0].lower())
+                for v in piper_local.installed_voices()]
     return []
 
 
@@ -334,6 +337,8 @@ def _final_audio(source, out_path, normalize=False):
 
 def piper_synth(text, voice, out_path):
     model = Path(voice)
+    if not model.is_absolute():
+        model = piper_local.model_path(voice)
     if not piper_local.is_model(model):
         raise FileNotFoundError(t("The downloaded Piper model or its .onnx.json file is missing."))
     binary = piper_local.executable()

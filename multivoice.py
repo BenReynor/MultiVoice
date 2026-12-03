@@ -45,6 +45,7 @@ from soundboard import SoundboardMixin
 import platform_utils as pu
 from idioma import t
 from selector_voz import SelectorVozMixin, VoiceButton
+from piper_ui import PiperMixin
 from virtualmic import setup_virtual_mic, teardown_virtual_mic
 
 CONFIG_DIR = pu.config_dir()
@@ -313,7 +314,7 @@ class SpeechWorker:
         self._changed()
 
 
-class TTSApp(SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMixin, ColaMixin, PerfilesMixin,
+class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMixin, ColaMixin, PerfilesMixin,
              FrasesMixin, PronunciacionMixin, SoundboardMixin,
              DecirRapidoMixin):
     def __init__(self, root, progreso=None):
@@ -893,6 +894,8 @@ class TTSApp(SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMixin, ColaMix
         for eid, name in ENGINES.items():
             if name == label:
                 self._on_engine_changed(eid)
+                if eid == "piper":
+                    self._browse_piper()
                 return
 
     def _on_engine_changed(self, new_engine=None):

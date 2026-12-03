@@ -99,6 +99,9 @@ class SelectorVozMixin:
         self.selector_list.bind("<Double-Button-1>", lambda e: self._selector_action("choose"))
         actions = ctk.CTkFrame(win, fg_color="transparent")
         actions.pack(fill="x", padx=12, pady=(0, 12))
+        ctk.CTkButton(actions, text=t("Browse Piper voices"), command=self._browse_piper,
+                      fg_color=self._col("--surface-2"), hover_color=self._col("--surface-hover"),
+                      text_color=self._col("--text")).pack(side="right")
         for label, action in (("☆", "favorite"), ("▶", "preview"), (t("Choose a voice"), "choose")):
             ctk.CTkButton(actions, text=label, command=lambda a=action: self._selector_action(a),
                           fg_color=self._col("--surface-2"), hover_color=self._col("--surface-hover"),

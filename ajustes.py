@@ -17,18 +17,18 @@ import platform_utils as pu
 from idioma import t
 
 ENGINES = {"edge": "Microsoft Edge", "gtts": "Google TTS",
-           "robot": "Sonido robot"}
+           "robot": "Sonido robot", "piper": "Piper (offline)"}
 if sys.platform.startswith("win"):
     ENGINES["windows"] = "Windows voices"
 # Las claves identifican la sección; el texto mostrado sale de `_titulo_seccion`.
-SECCIONES = ("General", "Audio", "Sonido robot", "Atajos", "Use in other apps")
+SECCIONES = ("General", "Audio", "Sonido robot", "Atajos", "Use in other apps", "Voices")
 
 
 def _titulo_seccion(clave):
     """Nombre traducido de una sección (se evalúa al construir la ventana)."""
     return {"General": t("General"), "Audio": t("Audio"),
             "Sonido robot": t("Robot sound"), "Atajos": t("Shortcuts"),
-            "Use in other apps": t("Use in other apps")}[clave]
+            "Use in other apps": t("Use in other apps"), "Voices": t("Voices")}[clave]
 
 
 def app_guides():
@@ -157,6 +157,7 @@ class AjustesMixin:
         for nombre in SECCIONES:
             fr = ctk.CTkFrame(cuerpo, fg_color="transparent")
             self._sections[nombre] = fr
+        self._build_piper_settings(self._sections["Voices"])
         self._build_general(self._sections["General"])
         self._build_audio(self._sections["Audio"])
         self._build_robot(self._sections["Sonido robot"])
