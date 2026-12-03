@@ -170,7 +170,7 @@ Verificación manual:
 - [x] Aviso de versión nueva
   criterio: al arrancar (opción en Ajustes, activada por defecto) se consulta la última release de GitHub (`/repos/BenReynor/MultiVoice/releases/latest`) con tiempo límite corto y sin bloquear la ventana; si hay una versión mayor, un aviso discreto con las notas y el enlace de descarga para el sistema del usuario; «Ignorar esta versión»; sin red no molesta; la app conoce su propia versión (constante única usada también por el empaquetado); tests de comparación de versiones y con respuestas simuladas (más nueva, igual, error)
 
-- [ ] AppImage para Linux
+- [B] AppImage para Linux
   criterio: el workflow de build genera además `MultiVoice-x86_64.AppImage` (con icono PNG y `.DirIcon`, lanzador y las dependencias incluidas como el binario actual) que crea el 🎤 igual; README (en y es) lo añade a la tabla de descargas con instrucciones (`chmod +x`); el zip se mantiene
 
 - [ ] Documentación y capturas

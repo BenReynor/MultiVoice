@@ -67,3 +67,8 @@ Añade las tuyas con el botón "+ Nueva lección" de la pestaña Memoria, o a ma
 - Síntoma: El agente no cumplió el criterio tras 2 intentos.
 - Causa: gate_fail en la iteración 8: [GATE] ✗ juez: criterio NO cumplido (Al 150 %, Voice lab oculta botones de la cadena de efectos y quedan fuera del recorrido con Tab.) [GATE] ⏱ 01_ruff_python.py: 0.0 s [GATE] ⏱ 02_pytest_python.py: 1.6 s [GATE] ⏱ 90_multivoice.py: 53.5 s [GATE] juez: agente=codex (MODELO_JUEZ no aplica a codex) [GATE] ⏱ 98_criterio.py: 45.4 s
 - Prevención: Reformular la tarea en plan.md, dividirla en pasos más pequeños o revisar los criterios.
+
+## 2026-12-03 15:27 — Tarea bloqueada: AppImage para Linux
+- Síntoma: El agente no cumplió el criterio tras 2 intentos.
+- Causa: protegidos_alterados en la iteración 10: .github/workflows/appimage.yml
+- Prevención: Reformular la tarea en plan.md, dividirla en pasos más pequeños o revisar los criterios.
