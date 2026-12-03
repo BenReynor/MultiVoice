@@ -87,7 +87,7 @@ con `t()` y su entrada en `_ES`, y todo funciona igual en Linux y Windows.
 - [B] Voces locales Piper descargables
   criterio: nuevo motor «Piper (offline)»; MultiVoice no incluye Piper: al elegirlo por primera vez ofrece descargar el ejecutable oficial de Piper para el sistema (Linux x86_64/arm64, Windows x64) y cada voz se descarga al elegirla (catálogo oficial de voces con idioma, calidad y tamaño), con barra de progreso, cancelar, comprobación SHA-256 y carpeta de datos del usuario; Ajustes → Voces lista las voces descargadas con su tamaño y permite borrarlas; la síntesis usa el mismo paso final de ffmpeg que los otros motores; tests con descargas simuladas (catálogo, suma correcta/incorrecta, cancelar) y un test que sintetiza con un ejecutable Piper falso
 
-- [ ] Voces del sistema en Windows y más robots
+- [x] Voces del sistema en Windows y más robots
   criterio: en Windows, nuevo motor «Windows voices» que lista y usa las voces instaladas del sistema mediante System.Speech (PowerShell, sin dependencias nuevas) y escribe un WAV que pasa por el paso final de ffmpeg; en Linux el motor no aparece; el robot (espeak-ng) ofrece variantes (voces e idiomas de espeak-ng y sus variantes como susurro o ronco) además del sonido robot actual; tests: comando de PowerShell generado (sin ejecutarlo fuera de Windows), lista de variantes de espeak-ng simulada
 
 - [ ] Plan B sin conexión
