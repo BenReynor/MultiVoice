@@ -170,3 +170,22 @@ def test_global_windows_no_revienta_sin_pynput_y_con_atajo_malo():
     g = atajo.GlobalWindows(lambda: None)
     assert g.registrar("mal") is False
     g.detener()
+
+
+def test_callar_por_instancia_unica():
+    recibidos, hecho = [], threading.Event()
+    srv, _ = instancia.arrancar([], lambda cmd: (recibidos.append(cmd), hecho.set()), puerto=0)
+    try:
+        srv2, enviado = instancia.arrancar(["--callar"], lambda cmd: None, puerto=srv.puerto)
+        assert srv2 is None and enviado
+        _esperar(hecho)
+        assert recibidos == [instancia.CMD_CALLAR]
+    finally:
+        srv.cerrar()
+
+
+def test_atajo_gnome_callar_independiente():
+    run, llamadas = _gsettings_falso(f"['{atajo._RUTA_GNOME}']")
+    atajo.crear_atajo_gnome("ctrl+alt+s", "multivoice --callar", run, callar=True)
+    assert any("multivoice-callar/" in str(c) for c in llamadas)
+    assert any(c[-1] == "multivoice --callar" for c in llamadas)

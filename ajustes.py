@@ -263,6 +263,7 @@ class AjustesMixin:
         self._s_etiqueta(p, t("Playback"))
         self._s_check(p, t("Queue audio (do not interrupt)"), self.queue_var,
                       "queue_enabled")
+        self._s_check(p, t("Normalize volume"), self.normalize_var, "normalize_audio")
         self._build_offline_fallback(p)
         self._s_etiqueta(p, t("Library"))
         self._s_check(p, t("Save every spoken audio"), self.auto_save_var,
@@ -343,6 +344,7 @@ class AjustesMixin:
             ctk.CTkLabel(fila, text=v, font=self.font(),
                          text_color=self._col("--text-2")).pack(side="left")
         self._build_atajo_global(p)
+        self._build_atajo_callar(p)
 
     def _build_atajo_global(self, p):
         """Atajo para hablar desde cualquier app (`multivoice --decir`)."""
@@ -411,3 +413,56 @@ class AjustesMixin:
                      font=self.font(), text_color=self._col("--text-3")
                      ).pack(side="left", padx=8)
         aviso.pack(fill="x", padx=24)
+
+    def _build_atajo_callar(self, p):
+        self._s_etiqueta(p, t("Global shortcut to stop"))
+        if pu.IS_WIN:
+            fila = ctk.CTkFrame(p, fg_color="transparent")
+            fila.pack(fill="x", padx=24, pady=4)
+            ent = ctk.CTkEntry(fila, width=200, font=self.font())
+            ent.insert(0, self.cfg.get("atajo_callar", atajo.ATAJO_CALLAR_POR_DEFECTO))
+            ent.pack(side="left")
+            aviso = ctk.CTkLabel(fila, text="", font=self.font())
+
+            def guardar():
+                txt = ent.get().strip().lower()
+                if atajo.a_pynput(txt) is None or txt == self.cfg.get("atajo_global", atajo.ATAJO_POR_DEFECTO):
+                    aviso.configure(text=t("Invalid shortcut"))
+                    return
+                self.cfg["atajo_callar"] = txt
+                self._save_soon()
+                aviso.configure(text=t("Saved") if self.registrar_atajo_global()
+                                else t("Could not register"))
+
+            b = ctk.CTkButton(fila, text=t("Save"), width=90, command=guardar,
+                              height=self._px("--control-h", 36), font=self.font())
+            self._paint_button(b, True)
+            b.pack(side="left", padx=8)
+            aviso.pack(side="left")
+            return
+        self._s_etiqueta(p, t("Assign multivoice --callar to a system shortcut to "
+                              "stop playback and clear the queue."), ayuda=True)
+        ctk.CTkLabel(p, text=atajo.comando_callar(), anchor="w",
+                     font=ctk.CTkFont(family=pu.TEXT_FONT, size=12),
+                     text_color=self._col("--text")).pack(fill="x", padx=24)
+        if atajo.es_gnome():
+            fila = ctk.CTkFrame(p, fg_color="transparent")
+            fila.pack(fill="x", padx=24, pady=8)
+            aviso = ctk.CTkLabel(p, text="", anchor="w", font=self.font(),
+                                 text_color=self._col("--text-2"))
+
+            def crear():
+                try:
+                    tecla = atajo.crear_atajo_gnome(
+                        self.cfg.get("atajo_callar", atajo.ATAJO_CALLAR_POR_DEFECTO), callar=True)
+                    aviso.configure(text=t("Created in GNOME: {key}", key=tecla))
+                except RuntimeError as exc:
+                    aviso.configure(text=t("Could not create it: {error}", error=exc))
+
+            b = ctk.CTkButton(fila, text=t("Create shortcut in GNOME"), command=crear,
+                              height=self._px("--control-h", 36), font=self.font())
+            self._paint_button(b, True)
+            b.pack(side="left")
+            ctk.CTkLabel(fila, text=f"({self.cfg.get('atajo_callar', atajo.ATAJO_CALLAR_POR_DEFECTO)})",
+                         font=self.font(), text_color=self._col("--text-3")).pack(side="left", padx=8)
+            aviso.pack(fill="x", padx=24)

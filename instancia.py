@@ -10,14 +10,15 @@ import threading
 
 PUERTO = 47653
 CMD_DECIR = "decir"      # abrir el cuadro para escribir y decir
+CMD_CALLAR = "callar"
 CMD_MOSTRAR = "mostrar"  # traer la ventana principal al frente
-COMANDOS = (CMD_DECIR, CMD_MOSTRAR)
+COMANDOS = (CMD_DECIR, CMD_CALLAR, CMD_MOSTRAR)
 _MAX = 4096
 
 
 def comando_de_args(argv):
     """Orden que pide la línea de comandos: --decir, o mostrar la ventana."""
-    return CMD_DECIR if "--decir" in argv else CMD_MOSTRAR
+    return CMD_CALLAR if "--callar" in argv else CMD_DECIR if "--decir" in argv else CMD_MOSTRAR
 
 
 def enviar(cmd, puerto=PUERTO, timeout=2.0):

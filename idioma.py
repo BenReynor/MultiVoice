@@ -14,6 +14,11 @@ _idioma = POR_DEFECTO
 
 # inglés → español
 _ES = {
+    "Normalize volume": "Igualar volumen",
+    "Global shortcut to stop": "Atajo global para callar",
+    "Assign multivoice --callar to a system shortcut to stop playback and clear the queue.": (
+        "Asigna multivoice --callar a un atajo del sistema para detener la reproducción y vaciar la cola."),
+
     "Offline fallback voice": "Voz de respaldo sin conexión",
     "Offline: using a local voice": "Sin conexión: usando voz local",
     "Robot": "Robot",

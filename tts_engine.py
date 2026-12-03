@@ -323,8 +323,9 @@ def _mp3_to_final(synth_mp3, out_path):
             os.remove(tmp_mp3)
 
 
-def _final_audio(source, out_path):
-    result = _run([ffmpeg_bin(), "-y", "-i", source,
+def _final_audio(source, out_path, normalize=False):
+    filters = ["-af", "loudnorm=I=-16:TP=-1.5:LRA=11"] if normalize else []
+    result = _run([ffmpeg_bin(), "-y", "-i", source, *filters,
                    "-ar", str(SAMPLE_RATE), "-ac", "2", out_path], timeout=120)
     if result.returncode:
         raise RuntimeError(result.stderr or t("Audio conversion failed"))
@@ -542,6 +543,14 @@ def play_wav(wav_path, escuchar=True, hay_virtual=True):
 
 
 def synthesize(text, engine, args, out_path):
+    if not getattr(args, "normalize", True):
+        return _synthesize_raw(text, engine, args, out_path)
+    with tempfile.TemporaryDirectory(prefix="multivoice-normalize-") as tmp:
+        raw = _synthesize_raw(text, engine, args, os.path.join(tmp, "speech.wav"))
+        return _final_audio(raw, out_path, normalize=True)
+
+
+def _synthesize_raw(text, engine, args, out_path):
     if engine == "robot":
         return robot_synth(text, args.robot_speed, args.robot_pitch,
                            args.volume, args.robot_metal, out_path, getattr(args, "voice", ROBOT_VOICE))

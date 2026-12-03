@@ -13,6 +13,7 @@ import sys
 from idioma import t
 
 ATAJO_POR_DEFECTO = "ctrl+alt+h"
+ATAJO_CALLAR_POR_DEFECTO = "ctrl+alt+s"
 _RUTA_GNOME = "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/multivoice/"
 _SCHEMA_GNOME = "org.gnome.settings-daemon.plugins.media-keys"
 _TECLAS_ESPECIALES = {"ctrl", "alt", "shift", "cmd", "space", "enter", "tab",
@@ -106,6 +107,10 @@ def comando_decir(frozen=None, fuente=None, home=None):
     return f'"{sys.executable}" "{fuente}" --decir'
 
 
+def comando_callar():
+    return comando_decir().removesuffix("--decir") + "--callar"
+
+
 def es_gnome(env=None, which=shutil.which):
     env = os.environ if env is None else env
     escritorio = env.get("XDG_CURRENT_DESKTOP", "").upper()
@@ -131,22 +136,23 @@ def _gsettings(args, run):
     return p.stdout
 
 
-def crear_atajo_gnome(texto, comando=None, run=subprocess.run):
+def crear_atajo_gnome(texto, comando=None, run=subprocess.run, callar=False):
     """Crea (o actualiza) el atajo personalizado de GNOME con gsettings.
     Devuelve el texto del atajo en formato GNOME; lanza RuntimeError si falla."""
     tecla = a_gnome(texto)
     if tecla is None:
         raise RuntimeError(t("Invalid shortcut: use e.g. ctrl+alt+h"))
-    comando = comando or comando_decir()
+    comando = comando or (comando_callar() if callar else comando_decir())
+    ruta = _RUTA_GNOME.replace("multivoice/", "multivoice-callar/") if callar else _RUTA_GNOME
     try:
         lista = _parse_lista(_gsettings(["get", _SCHEMA_GNOME,
                                          "custom-keybindings"], run))
-        if _RUTA_GNOME not in lista:
-            lista.append(_RUTA_GNOME)
+        if ruta not in lista:
+            lista.append(ruta)
             _gsettings(["set", _SCHEMA_GNOME, "custom-keybindings",
                         repr(lista)], run)
-        esquema = f"{_SCHEMA_GNOME}.custom-keybinding:{_RUTA_GNOME}"
-        _gsettings(["set", esquema, "name", "MultiVoice: decir"], run)
+        esquema = f"{_SCHEMA_GNOME}.custom-keybinding:{ruta}"
+        _gsettings(["set", esquema, "name", "MultiVoice: callar" if callar else "MultiVoice: decir"], run)
         _gsettings(["set", esquema, "command", comando], run)
         _gsettings(["set", esquema, "binding", tecla], run)
     except (OSError, subprocess.SubprocessError) as exc:

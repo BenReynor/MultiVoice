@@ -13,6 +13,7 @@ class DecirRapidoMixin:
     decir_win = None
     servidor = None
     atajo_win = None
+    atajo_callar_win = None
 
     # ---------- Instancia única ----------
     def iniciar_instancia(self, servidor):
@@ -26,6 +27,8 @@ class DecirRapidoMixin:
     def atender_orden(self, cmd):
         if cmd == instancia.CMD_DECIR:
             self.abrir_decir()
+        elif cmd == instancia.CMD_CALLAR:
+            self.worker.stop()
         else:
             try:
                 self.root.deiconify()
@@ -47,7 +50,15 @@ class DecirRapidoMixin:
         if not ok:
             self.set_status(t("⚠️ Could not register the global shortcut "
                               "({shortcut})", shortcut=texto))
-        return ok
+        if self.atajo_callar_win is None:
+            self.atajo_callar_win = atajo.GlobalWindows(
+                lambda: self.root.after(0, self.worker.stop))
+        callar = self.cfg.get("atajo_callar", atajo.ATAJO_CALLAR_POR_DEFECTO)
+        ok_callar = self.atajo_callar_win.registrar(callar)
+        if not ok_callar:
+            self.set_status(t("⚠️ Could not register the global shortcut "
+                              "({shortcut})", shortcut=callar))
+        return ok and ok_callar
 
     # ---------- Cuadro ----------
     def abrir_decir(self):

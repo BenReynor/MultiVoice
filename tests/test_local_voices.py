@@ -86,4 +86,7 @@ def test_downloaded_piper_model_is_discovered_and_synthesized(monkeypatch, tmp_p
     assert cmd[:5] == [str(binary), "-m", str(model.resolve()), "-f", cmd[-1]]
     assert kwargs["input"] == "Hola, María otra línea\n"
     assert kwargs["encoding"] == "utf-8"
-    assert calls[1][0] == ["ffmpeg", "-y", "-i", cmd[-1], "-ar", "48000", "-ac", "2", out]
+    assert calls[1][0][:8] == ["ffmpeg", "-y", "-i", cmd[-1], "-ar", "48000", "-ac", "2"]
+    assert calls[2][0][3] == calls[1][0][-1]
+    assert "loudnorm=I=-16:TP=-1.5:LRA=11" in calls[2][0]
+    assert calls[2][0][-1] == out

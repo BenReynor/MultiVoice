@@ -67,6 +67,8 @@ DEFAULT_CONFIG = {
     "auto_save": False,
     "library_path": pu.default_library_dir(),
     "atajo_global": atajo.ATAJO_POR_DEFECTO,
+    "atajo_callar": atajo.ATAJO_CALLAR_POR_DEFECTO,
+    "normalize_audio": True,
 }
 
 
@@ -128,6 +130,7 @@ class SpeechWorker:
         self.procs = []
         self.running = True
         self.stop_requested = False
+        self.generation = 0
         self.busy = False
         self.status_cb = status_cb
         self.on_clear = on_clear
@@ -140,15 +143,11 @@ class SpeechWorker:
             job = self.q.get()
             if job is None:
                 break
-            if self.stop_requested:
-                self.stop_requested = False
-                self.cola.vaciar()
-                self._changed()
-                continue
             item = self.cola.avanzar()
             if item is None:           # lo quitaron de la cola antes de tocarle
                 continue
             job = item.job
+            generation = job["_generation"]
             completado = False
             fallback_job = None
             self._changed()
@@ -162,32 +161,37 @@ class SpeechWorker:
                     wav = job["opts"]["file"]    # ya convertido: no se borra
                 else:
                     args = SimpleNamespace(**job["opts"])
+                    args.normalize = self.fallback_config().get("normalize_audio", True)
                     text = self.pronunciar(job["text"])
                     try:
                         wav = tts_engine.synthesize(text, job["engine"], args, tmp)
                     except Exception:
                         cfg = self.fallback_config()
                         selected = cfg.get("offline_fallback_voice", "robot")
-                        if (self.stop_requested or job["engine"] not in ("edge", "gtts")
+                        if (generation != self.generation or job["engine"] not in ("edge", "gtts")
                                 or selected == "disabled"):
                             raise
                         engine, args, label = self._fallback_voice(selected, cfg)
+                        args.normalize = cfg.get("normalize_audio", True)
                         wav = tts_engine.synthesize(text, engine, args, tmp)
                         fallback_job = dict(job, engine=engine, opts=vars(args), voice_label=label)
-                if self.stop_requested:
+                if generation != self.generation:
                     continue
                 if fallback_job is not None:
                     self.status_cb(t("Offline: using a local voice"))
                 duracion, niveles = medidor.envolvente(wav)
                 escuchar, hay_virtual = self.salidas()
-                procs = tts_engine.play_wav(wav, escuchar, hay_virtual)
-                self.cola.iniciar_audio(duracion, niveles)
                 with self.lock:
+                    if generation != self.generation:
+                        continue
+                    self.cancel_event.clear()
+                    procs = tts_engine.play_wav(wav, escuchar, hay_virtual)
                     self.procs = procs
+                self.cola.iniciar_audio(duracion, niveles)
                 self._wait_procs(procs)
                 with self.lock:
                     self.procs = []
-                if not self.stop_requested:
+                if generation == self.generation:
                     completado = True
                     if job.get("clear_after") and self.on_clear:
                         self.on_clear(job.get("widget"))
@@ -196,7 +200,7 @@ class SpeechWorker:
                     if fallback_job is None:
                         self.status_cb(t("✅ Done"))
             except Exception as e:
-                if not self.stop_requested:
+                if generation == self.generation:
                     self.status_cb(t("⚠️ Error: {error}", error=e))
             finally:
                 shutil.rmtree(tmp_dir, ignore_errors=True)
@@ -237,6 +241,7 @@ class SpeechWorker:
         if active and not job.get("queue"):
             self.stop()
         self.stop_requested = False
+        job = dict(job, _generation=self.generation)
         self.cola.encolar(job)
         self.q.put(True)
         self._changed()
@@ -244,6 +249,7 @@ class SpeechWorker:
     def stop(self):
         self.status_cb(t("⏹ Stopped"))
         with self.lock:
+            self.generation += 1
             for p in self.procs:
                 try:
                     p.terminate()
@@ -531,6 +537,7 @@ class TTSApp(AjustesMixin, BibliotecaMixin, ColaMixin, PerfilesMixin,
         self.btn_add.pack(side="left", padx=(0, 6))
         self.btn_del = self._btn(opts, t("✕ Close"), self.delete_current_tab)
         self.btn_del.pack(side="left")
+        self.normalize_var = tk.BooleanVar(value=self.cfg.get("normalize_audio", True))
         self.auto_clear_var = tk.BooleanVar(value=self.cfg.get("auto_clear", True))
         self.queue_var = tk.BooleanVar(value=self.cfg.get("queue_enabled", True))
         self.auto_save_var = tk.BooleanVar(value=self.cfg.get("auto_save", False))
@@ -934,6 +941,7 @@ class TTSApp(AjustesMixin, BibliotecaMixin, ColaMixin, PerfilesMixin,
         def run():
             try:
                 args = SimpleNamespace(**job["opts"])
+                args.normalize = self.cfg.get("normalize_audio", True)
                 tts_engine.synthesize(pronunciacion.aplicar_cfg(text, self.cfg),
                                       job["engine"], args, path)
                 # Save metadata sidecar
@@ -1029,6 +1037,8 @@ class TTSApp(AjustesMixin, BibliotecaMixin, ColaMixin, PerfilesMixin,
             self.servidor.cerrar()
         if self.atajo_win is not None:
             self.atajo_win.detener()
+        if self.atajo_callar_win is not None:
+            self.atajo_callar_win.detener()
         self.root.destroy()
 
 
