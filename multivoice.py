@@ -60,6 +60,7 @@ DEFAULT_CONFIG = {
     "voice": "es-MX-JorgeNeural",
     "rate": 0, "pitch": 0, "volume": 0,
     "robot_metal": 70,
+    "offline_fallback_voice": "robot",
     "auto_clear": True,
     "queue_enabled": True,
     "max_tabs": 5,
@@ -112,13 +113,14 @@ class SpeechWorker:
     """Cola de síntesis y reproducción, con posibilidad de detener."""
 
     def __init__(self, status_cb, on_clear=None, on_save=None, on_change=None,
-                 pronunciar=None, salidas=None):
+                 pronunciar=None, salidas=None, fallback_config=None):
         # status_cb, on_clear, on_save, on_change must be scheduled via root.after
         self.cola = ColaVoz()
         self.on_change = on_change
         self.pronunciar = pronunciar or (lambda t: t)
         # () -> (escuchar, hay_virtual) en el momento de reproducir
         self.salidas = salidas or (lambda: (True, True))
+        self.fallback_config = fallback_config or (lambda: {})
         # cada trabajo encolado deja una ficha aquí; el trabajo real vive en
         # self.cola (así se puede quitar un elemento que aún espera)
         self.q = queue.Queue()
@@ -148,6 +150,7 @@ class SpeechWorker:
                 continue
             job = item.job
             completado = False
+            fallback_job = None
             self._changed()
             self.busy = True
             self.status_cb(t("🔊 Speaking..."))
@@ -159,10 +162,22 @@ class SpeechWorker:
                     wav = job["opts"]["file"]    # ya convertido: no se borra
                 else:
                     args = SimpleNamespace(**job["opts"])
-                    wav = tts_engine.synthesize(
-                        self.pronunciar(job["text"]), job["engine"], args, tmp)
+                    text = self.pronunciar(job["text"])
+                    try:
+                        wav = tts_engine.synthesize(text, job["engine"], args, tmp)
+                    except Exception:
+                        cfg = self.fallback_config()
+                        selected = cfg.get("offline_fallback_voice", "robot")
+                        if (self.stop_requested or job["engine"] not in ("edge", "gtts")
+                                or selected == "disabled"):
+                            raise
+                        engine, args, label = self._fallback_voice(selected, cfg)
+                        wav = tts_engine.synthesize(text, engine, args, tmp)
+                        fallback_job = dict(job, engine=engine, opts=vars(args), voice_label=label)
                 if self.stop_requested:
                     continue
+                if fallback_job is not None:
+                    self.status_cb(t("Offline: using a local voice"))
                 duracion, niveles = medidor.envolvente(wav)
                 escuchar, hay_virtual = self.salidas()
                 procs = tts_engine.play_wav(wav, escuchar, hay_virtual)
@@ -177,8 +192,9 @@ class SpeechWorker:
                     if job.get("clear_after") and self.on_clear:
                         self.on_clear(job.get("widget"))
                     if job.get("widget") is not None and self.on_save:
-                        self.on_save(job)
-                    self.status_cb(t("✅ Done"))
+                        self.on_save(fallback_job or job)
+                    if fallback_job is None:
+                        self.status_cb(t("✅ Done"))
             except Exception as e:
                 if not self.stop_requested:
                     self.status_cb(t("⚠️ Error: {error}", error=e))
@@ -187,6 +203,19 @@ class SpeechWorker:
                 self.cola.terminar(completado)
                 self.busy = False
                 self._changed()
+
+    @staticmethod
+    def _fallback_voice(selected, cfg):
+        if isinstance(selected, str) and selected.startswith("piper:"):
+            voice = selected.removeprefix("piper:")
+            return "piper", SimpleNamespace(voice=voice), f"Piper — {os.path.basename(voice)}"
+        args = SimpleNamespace(
+            voice=ROBOT_VOICE,
+            robot_speed=cfg.get("robot_speed", 135) or 135,
+            robot_pitch=cfg.get("robot_pitch", 30) or 30,
+            volume=cfg.get("robot_volume", 0),
+            robot_metal=float(cfg.get("robot_metal", 70)) / 100)
+        return "robot", args, ROBOT_VOICE
 
     def _changed(self):
         if self.on_change:
@@ -268,7 +297,8 @@ class TTSApp(AjustesMixin, BibliotecaMixin, ColaMixin, PerfilesMixin,
             on_change=lambda: self.root.after(0, self._refresh_cola),
             pronunciar=lambda t: pronunciacion.aplicar_cfg(t, self.cfg),
             salidas=lambda: (bool(self.cfg.get("listen_self", False)),
-                             self._hay_virtual()))
+                             self._hay_virtual()),
+            fallback_config=lambda: self.cfg)
 
         self.style = ttk.Style()
         self.style.theme_use("clam")
@@ -884,7 +914,7 @@ class TTSApp(AjustesMixin, BibliotecaMixin, ColaMixin, PerfilesMixin,
                 return
             job = self.build_job(text)
         text = job["text"]
-        ext = "wav" if job["engine"] in ("robot", "windows") else "mp3"
+        ext = "wav" if job["engine"] in ("robot", "windows", "piper") else "mp3"
 
         if auto:
             # Auto-save to library folder with timestamp

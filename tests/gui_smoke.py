@@ -5,6 +5,7 @@ import queue
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 IDIOMA = os.environ.get("MV_SMOKE_LANG")
 if IDIOMA is None:
@@ -22,6 +23,7 @@ import customtkinter as ctk  # noqa: E402
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import multivoice as mv  # noqa: E402
+import piper_local  # noqa: E402
 import temas  # noqa: E402
 from idioma import t  # noqa: E402
 
@@ -36,6 +38,11 @@ mv.CONFIG_PATH = os.path.join(tmp, "nested", "config.json")  # se debe crear
 mv.DEFAULT_CONFIG["library_path"] = os.path.join(tmp, "lib")
 mv.setup_virtual_mic = lambda: []          # no tocar el servidor de audio
 mv.teardown_virtual_mic = lambda ids: None
+piper_local.data_dir = lambda: Path(tmp) / "piper"
+piper_voice = piper_local.data_dir() / "voices" / "es_ES-test-medium.onnx"
+piper_voice.parent.mkdir(parents=True)
+piper_voice.touch()
+piper_voice.with_suffix(".onnx.json").write_text("{}")
 
 # El tema guardado debe aplicarse al arrancar, no solo al cambiarlo.
 # «hacker» es un nombre antiguo que pasa a Cyberpunk.
@@ -123,6 +130,16 @@ assert win.winfo_exists() and isinstance(win, ctk.CTkToplevel), "Ajustes no es m
 assert win.winfo_toplevel() is win and win is not root
 assert list(app._sections) == ["General", "Audio", "Sonido robot", "Atajos"]
 assert app.settings_engine_menu.get() == mv.ENGINES["edge"], "motor vacío en Ajustes"
+fallback_label = f"Piper — {piper_voice.stem}"
+fallback_menu, = [widget for widget in app._sections["Audio"].winfo_children()
+                  if isinstance(widget, ctk.CTkOptionMenu)]
+assert fallback_label in fallback_menu.cget("values")
+assert fallback_menu.get() == t("Robot")
+fallback_menu._dropdown_callback(t("Disabled"))
+assert app.cfg["offline_fallback_voice"] == "disabled"
+fallback_menu._dropdown_callback(fallback_label)
+app._flush_config()
+assert mv.load_config()["offline_fallback_voice"] == f"piper:{piper_voice}"
 # Los nombres de sección se muestran traducidos; las claves no cambian
 for sec, ingles in (("General", "General"), ("Audio", "Audio"),
                     ("Sonido robot", "Robot sound"), ("Atajos", "Shortcuts")):
@@ -137,6 +154,12 @@ app._on_engine_changed("edge")
 app.open_settings("Atajos")          # no abre una segunda ventana
 assert app.settings_section == "Atajos"
 win.destroy()
+root.update()
+app.open_settings("Audio")
+fallback_menu, = [widget for widget in app._sections["Audio"].winfo_children()
+                  if isinstance(widget, ctk.CTkOptionMenu)]
+assert fallback_menu.get() == fallback_label
+app.settings_win.destroy()
 root.update()
 
 # Biblioteca: lista, búsqueda, reproducir, abrir carpeta y borrar con confirmación

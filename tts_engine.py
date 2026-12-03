@@ -16,11 +16,13 @@ import subprocess
 import sys
 import tempfile
 import threading
+from pathlib import Path
 
 import edge_tts
 from gtts import gTTS
 
 from idioma import t
+import piper_local
 import platform_utils
 
 ROBOT_VOICE = "🤖 Robot Sound"
@@ -275,11 +277,7 @@ def windows_synth(text, voice, rate, volume, out_path):
         result = _run(windows_synth_command(text, voice, raw, rate, volume), timeout=120)
         if result.returncode:
             raise RuntimeError(result.stderr or "Windows speech synthesis failed")
-        result = _run([ffmpeg_bin(), "-y", "-i", raw, "-ar", str(SAMPLE_RATE),
-                       "-ac", "2", out_path])
-        if result.returncode:
-            raise RuntimeError(result.stderr or "Audio conversion failed")
-        return out_path
+        return _final_audio(raw, out_path)
     finally:
         if os.path.exists(raw):
             os.remove(raw)
@@ -319,12 +317,46 @@ def _mp3_to_final(synth_mp3, out_path):
     try:
         synth_mp3(tmp_mp3)
         wav = os.path.splitext(out_path)[0] + ".wav"
-        _run([ffmpeg_bin(), "-y", "-i", tmp_mp3,
-              "-ar", str(SAMPLE_RATE), "-ac", "2", wav])
+        return _final_audio(tmp_mp3, wav)
     finally:
         if os.path.exists(tmp_mp3):
             os.remove(tmp_mp3)
-    return wav
+
+
+def _final_audio(source, out_path):
+    result = _run([ffmpeg_bin(), "-y", "-i", source,
+                   "-ar", str(SAMPLE_RATE), "-ac", "2", out_path], timeout=120)
+    if result.returncode:
+        raise RuntimeError(result.stderr or t("Audio conversion failed"))
+    return out_path
+
+
+def piper_synth(text, voice, out_path):
+    model = Path(voice)
+    if not piper_local.is_model(model):
+        raise FileNotFoundError(t("The downloaded Piper model or its .onnx.json file is missing."))
+    binary = piper_local.executable()
+    if not binary:
+        raise FileNotFoundError(t("Piper executable not found. Install Piper and add it to PATH."))
+
+    env = os.environ.copy()
+    if sys.platform.startswith("linux") and getattr(sys, "frozen", False):
+        original = env.pop("LD_LIBRARY_PATH_ORIG", None)
+        if original is None:
+            env.pop("LD_LIBRARY_PATH", None)
+        else:
+            env["LD_LIBRARY_PATH"] = original
+    with tempfile.TemporaryDirectory(prefix="multivoice-piper-") as tmp:
+        raw = os.path.join(tmp, "speech.wav")
+        # Older Piper releases consume one input line at a time.
+        sentence = text.replace("\r", " ").replace("\n", " ") + "\n"
+        result = _run(
+            [binary, "-m", str(model.resolve()), "-f", raw],
+            input=sentence, encoding="utf-8", errors="replace", timeout=120, env=env,
+            creationflags=subprocess.CREATE_NO_WINDOW if platform_utils.IS_WIN else 0)
+        if result.returncode:
+            raise RuntimeError(result.stderr or t("Piper synthesis failed"))
+        return _final_audio(raw, out_path)
 
 
 def edge_synth(text, voice, rate, pitch, volume, out_path):
@@ -336,6 +368,7 @@ def edge_synth(text, voice, rate, pitch, volume, out_path):
             rate=f"{rate:+d}%",
             pitch=f"{pitch:+d}Hz",
             volume=f"{volume:+d}%",
+            receive_timeout=30,
         )
         await com.save(path)
 
@@ -345,7 +378,7 @@ def edge_synth(text, voice, rate, pitch, volume, out_path):
 def gtts_synth(text, lang, slow, out_path):
     """Synthesize with gTTS (Google TTS). Returns the path to the final file."""
     return _mp3_to_final(
-        lambda p: gTTS(text=text, lang=lang, slow=slow).save(p), out_path)
+        lambda p: gTTS(text=text, lang=lang, slow=slow, timeout=(10, 30)).save(p), out_path)
 
 
 def robot_synth(text, speed, pitch, volume, metal, out_path, voice=ROBOT_VOICE):
@@ -514,6 +547,8 @@ def synthesize(text, engine, args, out_path):
                            args.volume, args.robot_metal, out_path, getattr(args, "voice", ROBOT_VOICE))
     elif engine == "windows":
         return windows_synth(text, args.voice, args.rate, args.volume, out_path)
+    elif engine == "piper":
+        return piper_synth(text, args.voice, out_path)
     elif engine == "gtts":
         return gtts_synth(text, args.lang, args.slow, out_path)
     return edge_synth(text, args.voice, args.rate, args.pitch, args.volume,

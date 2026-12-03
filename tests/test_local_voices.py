@@ -3,6 +3,7 @@ import json
 from types import SimpleNamespace
 
 import tts_engine as engine
+import piper_local
 
 
 def test_windows_command_encodes_values_safely():
@@ -54,3 +55,35 @@ def test_espeak_catalog_and_variant_selection(monkeypatch, tmp_path):
     assert {"gmw/en+whisper", "roa/es+croak"} <= {v["id"] for v in voices}
     engine.robot_synth("hi", 120, 30, 0, .5, str(tmp_path / "a.wav"), "roa/es+croak")
     assert calls[-2][calls[-2].index("-v") + 1] == "roa/es+croak"
+
+
+def test_downloaded_piper_model_is_discovered_and_synthesized(monkeypatch, tmp_path):
+    monkeypatch.setattr(piper_local, "data_dir", lambda: tmp_path)
+    model = tmp_path / "voices" / "es_ES-downloaded-medium" / "es_ES-downloaded-medium.onnx"
+    model.parent.mkdir(parents=True)
+    model.touch()
+    (tmp_path / "voices" / "incomplete.onnx").touch()
+    assert piper_local.installed_models() == []
+    model.with_suffix(".onnx.json").write_text("{}")
+    assert piper_local.installed_models() == [model]
+
+    binary = tmp_path / "runtime" / "piper" / ("piper.exe" if piper_local.platform_utils.IS_WIN
+                                               else "piper")
+    binary.parent.mkdir(parents=True)
+    binary.touch()
+    calls = []
+
+    def run(cmd, **kwargs):
+        calls.append((cmd, kwargs))
+        return SimpleNamespace(returncode=0, stderr="")
+
+    monkeypatch.setattr(engine, "_run", run)
+    monkeypatch.setattr(engine, "ffmpeg_bin", lambda: "ffmpeg")
+    out = str(tmp_path / "out.wav")
+    assert engine.synthesize("Hola, María\notra línea", "piper",
+                             SimpleNamespace(voice=str(model)), out) == out
+    cmd, kwargs = calls[0]
+    assert cmd[:5] == [str(binary), "-m", str(model.resolve()), "-f", cmd[-1]]
+    assert kwargs["input"] == "Hola, María otra línea\n"
+    assert kwargs["encoding"] == "utf-8"
+    assert calls[1][0] == ["ffmpeg", "-y", "-i", cmd[-1], "-ar", "48000", "-ac", "2", out]

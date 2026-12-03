@@ -14,6 +14,19 @@ _idioma = POR_DEFECTO
 
 # inglés → español
 _ES = {
+    "Offline fallback voice": "Voz de respaldo sin conexión",
+    "Offline: using a local voice": "Sin conexión: usando voz local",
+    "Robot": "Robot",
+    "Disabled": "Desactivado",
+    "Choose a downloaded Piper model…": "Elegir un modelo Piper descargado…",
+    "Piper models": "Modelos Piper",
+    "The Piper model needs its .onnx.json file.": "El modelo Piper necesita su archivo .onnx.json.",
+    "The downloaded Piper model or its .onnx.json file is missing.":
+        "No se encuentra el modelo Piper descargado o su archivo .onnx.json.",
+    "Piper executable not found. Install Piper and add it to PATH.":
+        "No se encuentra el ejecutable de Piper. Instala Piper y añádelo a PATH.",
+    "Piper synthesis failed": "Falló la síntesis con Piper",
+    "Audio conversion failed": "Falló la conversión de audio",
     # Pestañas
     "📁 Library": "📁 Biblioteca",
     "⚡ Phrases": "⚡ Frases",

@@ -5,11 +5,14 @@ Todos los colores salen de la paleta del tema (`self._col`).
 """
 import sys
 import tkinter as tk
+from pathlib import Path
+from tkinter import filedialog, messagebox
 
 import customtkinter as ctk
 
 import atajo
 import idioma
+import piper_local
 import platform_utils as pu
 from idioma import t
 
@@ -260,9 +263,60 @@ class AjustesMixin:
         self._s_etiqueta(p, t("Playback"))
         self._s_check(p, t("Queue audio (do not interrupt)"), self.queue_var,
                       "queue_enabled")
+        self._build_offline_fallback(p)
         self._s_etiqueta(p, t("Library"))
         self._s_check(p, t("Save every spoken audio"), self.auto_save_var,
                       "auto_save")
+
+    def _build_offline_fallback(self, p):
+        self._s_etiqueta(p, t("Offline fallback voice"))
+        options = {t("Robot"): "robot", t("Disabled"): "disabled"}
+        selected = self.cfg.get("offline_fallback_voice", "robot")
+        browse = t("Choose a downloaded Piper model…")
+
+        def add_model(model):
+            value = "piper:" + str(model)
+            label = f"Piper — {model.stem}"
+            if label in options and options[label] != value:
+                label = f"{label} ({model.parent})"
+            options[label] = value
+            return label
+
+        for model in piper_local.installed_models():
+            add_model(model)
+        if isinstance(selected, str) and selected.startswith("piper:"):
+            add_model(Path(selected.removeprefix("piper:")))
+
+        def menu_values():
+            return [*options, browse]
+
+        def show_selected():
+            current = self.cfg.get("offline_fallback_voice", "robot")
+            menu.set(next((label for label, value in options.items() if value == current),
+                          t("Robot")))
+
+        def select_fallback(label):
+            if label == browse:
+                path = filedialog.askopenfilename(
+                    parent=self.settings_win, title=browse,
+                    filetypes=[(t("Piper models"), "*.onnx")])
+                if not path or not piper_local.is_model(Path(path)):
+                    if path:
+                        messagebox.showerror(browse, t("The Piper model needs its .onnx.json file."),
+                                             parent=self.settings_win)
+                    show_selected()
+                    return
+                label = add_model(Path(path))
+                menu.configure(values=menu_values())
+            self.cfg["offline_fallback_voice"] = options[label]
+            menu.set(label)
+            self._save_soon()
+
+        menu = ctk.CTkOptionMenu(p, values=menu_values(), font=self.font(),
+                                 command=select_fallback)
+        self._paint_menu(menu)
+        show_selected()
+        menu.pack(anchor="w", padx=24, pady=4)
 
     def _build_robot(self, p):
         self._s_titulo(p, t("Robot sound"))
