@@ -183,7 +183,7 @@ class PronunciacionMixin:
                     j, completa=v.get()))
             cb.pack(side="left", padx=8)
             self._reg(cb, self._paint_check)
-            b = self._btn(fila, "✕", lambda j=i: self._pron_borrar(j))
+            b = self._btn(fila, "✕", lambda j=i: self._pron_borrar(j), tooltip=t("Delete"))
             b.configure(width=h)
             b.pack(side="right")
             for campo in (texto, dice):

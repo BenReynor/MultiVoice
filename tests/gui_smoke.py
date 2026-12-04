@@ -184,6 +184,12 @@ for tema, _nombre in temas.lista_temas():
         assert app.cfg["theme"] == tema, (tema, modo)
         assert app.theme_menu.get() == app._theme_label(), (tema, modo)
         assert "--bg" in p
+        root.focus_force()
+        root.update()
+        tk.Misc.focus_force(app.btn_speak)
+        root.update()
+        assert tk.Frame.cget(app.btn_speak, "highlightcolor") == app._col("--focus")
+        assert tk.Frame.cget(app.btn_speak, "highlightthickness") == 2
 app.set_theme("discord")
 assert app.btn_speak.cget("fg_color") == temas.paleta("discord")["--accent"]
 
@@ -207,6 +213,58 @@ app._on_voice_changed()
 assert visibles() == {"rate": False, "pitch": False, "volume": False, "metal": False}
 app._on_engine_changed("edge")
 
+def check_tab_visibility(win, start, steps=100):
+    """Tab through visible controls, checking their bounds after scrolling."""
+    tk.Misc.focus_force(start)
+    root.update()
+    seen = []
+    for _ in range(steps):
+        widget = root.focus_get()
+        assert widget is not None and widget.winfo_viewable()
+        if widget in seen:
+            assert widget == start, (start, widget, widget.tk_focusNext())
+            break
+        assert widget.winfo_rootx() >= win.winfo_rootx()
+        assert widget.winfo_rooty() >= win.winfo_rooty()
+        assert widget.winfo_rootx() + widget.winfo_width() <= win.winfo_rootx() + win.winfo_width()
+        assert widget.winfo_rooty() + widget.winfo_height() <= win.winfo_rooty() + win.winfo_height()
+        seen.append(widget)
+        widget.event_generate("<Tab>", when="tail")
+        root.update()
+    return seen
+
+
+def check_menu_keyboard(menu):
+    dropdown = menu._dropdown_menu
+    for key in ("<Return>", "<space>"):
+        tk.Misc.focus_force(menu)
+        root.update()
+        menu.event_generate(key)
+        root.update()
+        assert dropdown.winfo_viewable() and dropdown.index("active") is not None
+        dropdown.event_generate("<Down>")
+        root.update()
+        assert dropdown.index("active") == 1
+        dropdown.event_generate("<Escape>")
+        root.update()
+        assert not dropdown.winfo_viewable()
+
+
+app.tabview.set(next(iter(app.tab_texts)))
+app.on_tab_changed()
+app._apply_text_size(150)
+root.update()
+main_controls = check_tab_visibility(root, app.btn_settings)
+expected = {app.engine_menu, app.voice_combo, app.btn_probe, app.profile_menu,
+            *app.profile_buttons, app.voice_lab_button, app.avatar_button,
+            app.get_current_text()._textbox, app.btn_add, app.btn_del,
+            app.btn_speak, app.btn_stop, app.btn_save}
+assert expected <= set(main_controls), expected - set(main_controls)
+check_menu_keyboard(app.theme_menu)
+check_menu_keyboard(app.engine_menu)
+app._apply_text_size(100)
+root.update()
+
 # Exercise the entire picker with keyboard events; audio is captured, never played.
 root.focus_force()
 root.update()
@@ -216,7 +274,33 @@ selector = app.voice_selector
 selector.focus_force()
 app.selector_language_menu.focus_force()
 root.update()
+font_height = app.native_font.metrics("linespace")
+menu_height = app.selector_language_menu.winfo_reqheight()
+row_height = app.selector_list.bbox(0)[3]
+app._apply_text_size(150)
+root.update()
+assert app.native_font.metrics("linespace") > font_height
+assert app.selector_language_menu.winfo_reqheight() > menu_height
+assert app.selector_list.bbox(0)[3] > row_height
+check_tab_visibility(selector, app.selector_language_menu, 4)
 assert app.selector_language.get() == IDIOMA
+for menu in (app.selector_language_menu, app.selector_engine_menu):
+    for key in ("<Return>", "<space>"):
+        menu.focus_force()
+        menu.event_generate(key)
+        root.update()
+        popdown = menu.tk.call("ttk::combobox::PopdownWindow", menu)
+        assert menu.tk.call("winfo", "ismapped", popdown)
+        rows = f"{popdown}.f.l"
+        assert menu.tk.call(rows, "cget", "-font") == str(app.native_font)
+        assert menu.tk.call(rows, "bbox", "@0,0")[3] > row_height
+        menu.tk.call("event", "generate", rows, "<Escape>")
+        root.update()
+        assert selector.winfo_exists() and not menu.tk.call("winfo", "ismapped", popdown)
+app._apply_text_size(100)
+root.update()
+app.selector_language_menu.focus_force()
+root.update()
 for _ in range(len(app.selector_language_menu["values"])):
     app.selector_language_menu.event_generate("<Up>")
     root.update()
@@ -297,7 +381,9 @@ assert len(app.tab_texts) == 2
 app.root.event_generate("<Control-w>")
 # El desplegable de motor muestra el motor actual (también en Ajustes)
 assert app.engine_menu.get() == mv.ENGINES["edge"], "motor vacío en la ventana"
-app.open_settings()
+tk.Misc.focus_force(app.btn_settings)
+root.update()
+app.btn_settings.event_generate("<space>")
 root.update()
 win = app.settings_win
 assert win.winfo_exists() and isinstance(win, ctk.CTkToplevel), "Ajustes no es modal"
@@ -308,6 +394,28 @@ update_check, = [widget for widget in app._sections["General"].winfo_children()
                  if isinstance(widget, ctk.CTkCheckBox)
                  and widget.cget("text") == t("Check for updates at startup")]
 assert update_check.get()
+size_slider = next(w for row in app._sections["General"].winfo_children()
+                   for w in row.winfo_children() if isinstance(w, ctk.CTkSlider)
+                   and w._from_ == 90 and w._to == 150)
+tk.Misc.focus_force(size_slider)
+root.update()
+size_slider.event_generate("<End>")
+root.update()
+assert app.cfg["text_size"] == 150
+app._flush_config()
+assert mv.load_config()["text_size"] == 150
+general_controls = check_tab_visibility(win, app._nav_btns["General"])
+assert {size_slider, update_check, app.settings_language_menu,
+        app.settings_engine_menu} <= set(general_controls)
+check_menu_keyboard(app.settings_language_menu)
+check_menu_keyboard(app.settings_engine_menu)
+tk.Misc.focus_force(size_slider)
+root.update()
+size_slider.event_generate("<Home>")
+root.update()
+assert app.cfg["text_size"] == 90, (root.focus_get(), size_slider.get())
+app._apply_text_size(100)
+root.update()
 update_check.toggle()
 app._flush_config()
 assert not mv.load_config()["check_updates"]
@@ -329,7 +437,9 @@ for sec, ingles in (("General", "General"), ("Audio", "Audio"),
 for sec in app._sections:
     app._show_section(sec)
     root.update()
-    assert app._sections[sec].winfo_manager() == "pack", sec
+    section = app._sections[sec]
+    container = section._parent_frame if isinstance(section, ctk.CTkScrollableFrame) else section
+    assert container.winfo_manager() == "pack", sec
 app.apply_profile("Robot")
 app._show_section("Use in other apps")
 app.ptt_profile_entry.delete(0, "end")
@@ -344,13 +454,47 @@ assert app.settings_engine_menu.get() == mv.ENGINES["robot"]
 app._on_engine_changed("edge")
 app.open_settings("Atajos")          # no abre una segunda ventana
 assert app.settings_section == "Atajos"
-win.destroy()
+root.focus_get().event_generate("<Escape>")
 root.update()
+assert not win.winfo_exists()
 app.open_settings("Audio")
 fallback_menu, = [widget for widget in app.audio_settings.winfo_children()
                   if isinstance(widget, ctk.CTkOptionMenu)]
 assert fallback_menu.get() == fallback_label
+# Capturar la tecla de pulsar para hablar: Esc cancela (no se asigna ni cierra Ajustes).
+ptt = app.ptt_key_button
+if str(ptt.cget("state")) != "disabled":
+    antes = app.cfg.get("ptt_key", "")
+    ptt.invoke()
+    root.update()
+    ptt.event_generate("<KeyPress-Escape>")
+    root.update()
+    assert app.cfg.get("ptt_key", "") == antes and app.settings_win.winfo_exists()
 app.settings_win.destroy()
+root.update()
+
+# Botones de opción (p. ej. al importar un paquete): Tab llega a ellos y Enter elige.
+_win_radio = ctk.CTkToplevel(root)
+_opcion = tk.StringVar(value="rename")
+_radios = [ctk.CTkRadioButton(_win_radio, text=v, variable=_opcion, value=v)
+           for v in ("rename", "replace", "skip")]
+for _r in _radios:
+    _r.pack()
+_limite = time.monotonic() + 5
+while time.monotonic() < _limite and not _radios[-1].winfo_viewable():
+    root.update()
+    time.sleep(0.05)
+root.update()
+assert all(getattr(r, "_keyboard_ready", False) for r in _radios)
+tk.Misc.focus_force(_radios[0])
+root.update()
+_radios[0].event_generate("<Tab>")
+root.update()
+assert root.focus_get() == _radios[1], root.focus_get()
+_radios[1].event_generate("<Return>")
+root.update()
+assert _opcion.get() == "replace"
+_win_radio.destroy()
 root.update()
 
 # Biblioteca: lista, búsqueda, reproducir, abrir carpeta y borrar con confirmación
@@ -437,8 +581,40 @@ app.voice_lab_button.invoke()
 lab = app.voice_lab
 root.update()
 assert lab.win.winfo_exists()
+check_menu_keyboard(lab.category)
+check_menu_keyboard(lab.effect)
 lab.preset("Horror narrator")
 assert [e["id"] for e in lab.chain] == ["demonio", "cueva"]
+# At maximum size every effect action must remain in the Tab order and viewport.
+for _ in range(4):
+    lab.add("eco")
+app._apply_text_size(150)
+root.update()
+row_buttons = [w for row in lab.rows.winfo_children() for w in row.winfo_children()
+               if isinstance(w, ctk.CTkButton)]
+tk.Misc.focus_force(lab.category)
+root.update()
+visited = set()
+for _ in range(100):
+    current = root.focus_get()
+    if current in row_buttons:
+        visited.add(current)
+        assert current.winfo_viewable()
+        viewport = lab.rows._parent_canvas
+        assert current.winfo_rooty() >= viewport.winfo_rooty()
+        assert current.winfo_rooty() + current.winfo_height() <= viewport.winfo_rooty() + viewport.winfo_height()
+        assert current.winfo_rootx() >= lab.win.winfo_rootx()
+        assert current.winfo_rootx() + current.winfo_width() <= lab.win.winfo_rootx() + lab.win.winfo_width()
+        assert current.winfo_rooty() >= lab.win.winfo_rooty()
+        assert current.winfo_rooty() + current.winfo_height() <= lab.win.winfo_rooty() + lab.win.winfo_height()
+    current.event_generate("<Tab>")
+    root.update()
+    if len(visited) == len(row_buttons):
+        break
+assert visited == set(row_buttons)
+lab.preset("Horror narrator")
+app._apply_text_size(100)
+root.update()
 while lab.chain:
     row = lab.rows.winfo_children()[-1]
     next(w for w in row.winfo_children() if isinstance(w, ctk.CTkButton)
@@ -636,6 +812,8 @@ assert app.cfg["active_profile"] == app.profile_menu.get() == "Profile 9"
 assert paradas == [True]
 assert not app.decir_win.winfo_exists()
 app._save_soon()
-app.on_close()
+root.focus_force()
+root.update()
+root.event_generate("<Escape>")
 assert os.path.isfile(mv.CONFIG_PATH), "config.json no se escribió"
 print(f"GUI SMOKE OK ({sys.platform}, idioma={IDIOMA}, tema={app.theme})")

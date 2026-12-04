@@ -136,8 +136,10 @@ class PiperMixin:
         entry.pack(fill="x", padx=24, pady=(0, 8))
         frame = ctk.CTkFrame(win, fg_color="transparent")
         frame.pack(fill="both", expand=True, padx=24)
-        rows = tk.Listbox(frame, exportselection=False, font=self.font(),
+        rows = tk.Listbox(frame, exportselection=False, font=self.native_font,
                           bg=self._col("--surface"), fg=self._col("--text"),
+                          highlightbackground=self._col("--border-strong"),
+                          highlightcolor=self._col("--focus"), highlightthickness=2,
                           selectbackground=self._col("--accent"),
                           selectforeground=self._col("--accent-text"))
         scroll = ctk.CTkScrollbar(frame, command=rows.yview)

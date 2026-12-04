@@ -122,13 +122,14 @@ class AjustesMixin:
             self._show_section(seccion)
             return
         c = self._col
-        win = self._modal(t("MultiVoice Settings"), 700, 620)
+        win = self._modal(t("MultiVoice Settings"), 820, 620)
+        win.resizable(True, True)
+        win.minsize(700, 380)
         self.settings_win = win
 
-        nav = ctk.CTkFrame(win, width=190, corner_radius=0,
-                           fg_color=c("--surface-2"))
+        nav = ctk.CTkScrollableFrame(win, width=160, corner_radius=0,
+                                     fg_color=c("--surface-2"))
         nav.pack(side="left", fill="y")
-        nav.pack_propagate(False)
         ctk.CTkLabel(nav, text=t("SETTINGS"), anchor="w",
                      font=self.font(self._px("--fs-xs", 11), True),
                      text_color=c("--text-3")).pack(fill="x", padx=16,
@@ -145,6 +146,8 @@ class AjustesMixin:
 
         cuerpo = ctk.CTkFrame(win, corner_radius=0, fg_color=c("--surface"))
         cuerpo.pack(side="left", fill="both", expand=True)
+        self._sections = {nombre: ctk.CTkScrollableFrame(cuerpo, fg_color="transparent")
+                          for nombre in SECCIONES}
         pie = ctk.CTkFrame(cuerpo, fg_color="transparent")
         pie.pack(side="bottom", fill="x", padx=16, pady=12)
         cerrar = ctk.CTkButton(pie, text=t("Close"), command=win.destroy,
@@ -155,19 +158,15 @@ class AjustesMixin:
         ctk.CTkLabel(pie, text=t("Esc to close"), font=self.font(),
                      text_color=c("--text-3")).pack(side="left")
 
-        self._sections = {}
-        for nombre in SECCIONES:
-            fr = ctk.CTkFrame(cuerpo, fg_color="transparent")
-            self._sections[nombre] = fr
         self._build_piper_settings(self._sections["Voices"])
         self._build_general(self._sections["General"])
-        self.audio_settings = ctk.CTkScrollableFrame(self._sections["Audio"], fg_color="transparent")
-        self.audio_settings.pack(fill="both", expand=True)
+        self.audio_settings = self._sections["Audio"]
         self._build_audio(self.audio_settings)
         self._build_robot(self._sections["Sonido robot"])
         self._build_atajos(self._sections["Atajos"])
         self._build_other_apps(self._sections["Use in other apps"])
         self._show_section(seccion)
+        tk.Misc.focus_set(self._nav_btns[seccion])
 
     def _show_section(self, nombre):
         c = self._col
@@ -194,10 +193,17 @@ class AjustesMixin:
             fill="x", padx=24, pady=(20, 8))
 
     def _s_etiqueta(self, parent, txt, ayuda=False):
-        ctk.CTkLabel(parent, text=txt, anchor="w", justify="left",
-                     wraplength=420, font=self.font(),
-                     text_color=self._col("--text-3" if ayuda else "--text-2")
-                     ).pack(fill="x", padx=24, pady=(10, 2))
+        label = ctk.CTkLabel(parent, text=txt, anchor="w", justify="left",
+                             wraplength=420, font=self.font(),
+                             text_color=self._col("--text-3" if ayuda else "--text-2"))
+        label.pack(fill="x", padx=24, pady=(10, 2))
+
+        def wrap(event):
+            width = max(1, int(event.width / label._get_widget_scaling()))
+            if label.cget("wraplength") != width:
+                label.configure(wraplength=width)
+
+        tk.Misc.bind(label, "<Configure>", wrap, add="+")
 
     def _s_check(self, parent, txt, var, key):
         def cambio():
@@ -223,6 +229,8 @@ class AjustesMixin:
             v = int(round(float(v)))
             val.configure(text=f"{v}{unit}")
             self.cfg[key] = v
+            if key == "text_size":
+                self._apply_text_size(v)
             if key == "real_mic_volume" and self.real_mic_id is not None:
                 try:
                     virtualmic.set_real_mic_volume(self.real_mic_id, v)
@@ -233,7 +241,7 @@ class AjustesMixin:
                 self._on_metal(v)
             self._save_soon()
 
-        s = ctk.CTkSlider(fr, from_=lo, to=hi, command=cambio)
+        s = ctk.CTkSlider(fr, from_=lo, to=hi, number_of_steps=hi - lo, command=cambio)
         self._paint_slider(s)
         s.set(cur)
         s.pack(side="left", fill="x", expand=True, padx=8)
@@ -241,6 +249,7 @@ class AjustesMixin:
     # -- secciones
     def _build_general(self, p):
         self._s_titulo(p, t("General"))
+        self._s_slider(p, t("Text size"), "text_size", 90, 150, "%", 100)
         check_updates = tk.BooleanVar(value=self.cfg["check_updates"])
         self._s_check(p, t("Check for updates at startup"), check_updates, "check_updates")
         self._s_etiqueta(p, t("Voice engine"))
@@ -401,10 +410,19 @@ class AjustesMixin:
         button.pack(side="left")
 
         def capture():
+            previous = self.cfg.get("ptt_key") or t("Press a key…")
             button.configure(text=t("Press a key…"))
             button.focus_set()
             def receive(event):
                 button.unbind("<KeyPress>")
+                # Esc cancels the capture and Tab keeps moving the focus:
+                # neither can become the push-to-talk key.
+                if event.keysym == "Escape":
+                    button.configure(text=previous)
+                    return "break"
+                if event.keysym in ("Tab", "ISO_Left_Tab"):
+                    button.configure(text=previous)
+                    return None
                 key = pulsar_hablar.tecla_tk(event)
                 self.cfg["ptt_key"] = key
                 button.configure(text=key)
@@ -493,22 +511,20 @@ class AjustesMixin:
 
     def _build_other_apps(self, p):
         self._s_titulo(p, t("Use in other apps"))
-        scroll = ctk.CTkScrollableFrame(p, fg_color="transparent")
-        scroll.pack(fill="both", expand=True, padx=8)
-        self._s_etiqueta(scroll, t("Discord, Telegram, WhatsApp and any app that lets you pick a microphone"))
-        self._s_etiqueta(scroll, t("Select 🎤 on Linux or CABLE Output on Windows as the microphone. MultiVoice must stay open. Calls on a mobile phone cannot use this computer's virtual microphone."), ayuda=True)  # noqa: E501
+        self._s_etiqueta(p, t("Discord, Telegram, WhatsApp and any app that lets you pick a microphone"))
+        self._s_etiqueta(p, t("Select 🎤 on Linux or CABLE Output on Windows as the microphone. MultiVoice must stay open. Calls on a mobile phone cannot use this computer's virtual microphone."), ayuda=True)  # noqa: E501
         guides = app_guides()
         for name, description in guides:
-            self._s_etiqueta(scroll, name)
-            self._s_etiqueta(scroll, description, ayuda=True)
-        self._s_etiqueta(scroll, t("Push-to-talk key for the active profile"))
-        self._s_etiqueta(scroll, t("Save the key you configured in the other app as a reminder."), ayuda=True)  # noqa: E501
-        self.ptt_profile_entry = ctk.CTkEntry(scroll, width=200, font=self.font())
+            self._s_etiqueta(p, name)
+            self._s_etiqueta(p, description, ayuda=True)
+        self._s_etiqueta(p, t("Push-to-talk key for the active profile"))
+        self._s_etiqueta(p, t("Save the key you configured in the other app as a reminder."), ayuda=True)  # noqa: E501
+        self.ptt_profile_entry = ctk.CTkEntry(p, width=200, font=self.font())
         self.ptt_profile_entry.pack(anchor="w", padx=24, pady=4)
         import perfiles
         profile = perfiles.cargar(self.cfg, self.cfg.get("active_profile", "")) or {}
         self.ptt_profile_entry.insert(0, profile.get("push_to_talk_key", ""))
-        self.ptt_profile_status = ctk.CTkLabel(scroll, text="", font=self.font(),
+        self.ptt_profile_status = ctk.CTkLabel(p, text="", font=self.font(),
                                                 text_color=self._col("--text-2"))
 
         def save_key():
@@ -522,7 +538,7 @@ class AjustesMixin:
             self._save_soon()
             self.ptt_profile_status.configure(text=t("Saved"))
 
-        button = ctk.CTkButton(scroll, text=t("Save"), command=save_key, font=self.font())
+        button = ctk.CTkButton(p, text=t("Save"), command=save_key, font=self.font())
         self._paint_button(button, True)
         button.pack(anchor="w", padx=24, pady=4)
         self.ptt_profile_save = button
