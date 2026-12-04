@@ -52,3 +52,24 @@ def test_perfil_y_sonido_inexistentes_no_impiden_resto(tmp_path):
     assert ''.join(text for text, _ in called) == 'hola mundo'
     assert any('profile' in warning.lower() for warning in warnings)
     assert any('sound' in warning.lower() for warning in warnings)
+
+
+def test_preparar_sonido_convierte_al_formato_continuo(tmp_path):
+    source = tmp_path / 'timbre.wav'
+    destino = tmp_path / 'part1.wav'
+    with wave.open(str(source), 'wb') as wav:
+        wav.setparams((1, 3, 22050, 0, 'NONE', 'not compressed'))
+        wav.writeframes((100000).to_bytes(3, 'little', signed=True) * 2205)
+    original = source.read_bytes()
+    cfg = {'soundboard': [{'name': 'Timbre', 'file': source.name}]}
+
+    path, warnings = etiquetas.preparar_tramo(
+        ('sound', 'timbre', None, None), {}, cfg, str(destino), None, str(tmp_path))
+
+    assert path == str(destino)
+    assert not warnings
+    with wave.open(path, 'rb') as wav:
+        assert (wav.getframerate(), wav.getnchannels(), wav.getsampwidth()) == (48000, 2, 2)
+        assert wav.getnframes() == 4800
+        assert any(wav.readframes(4800))
+    assert source.read_bytes() == original

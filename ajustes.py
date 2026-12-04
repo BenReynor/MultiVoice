@@ -223,6 +223,9 @@ class AjustesMixin:
             v = int(round(float(v)))
             val.configure(text=f"{v}{unit}")
             self.cfg[key] = v
+            if key == "audio_cache_mb":
+                self.worker.cache.max_bytes = v * 1024 * 1024
+                self.worker.cache.trim()
             if key == "real_mic_volume" and self.real_mic_id is not None:
                 try:
                     virtualmic.set_real_mic_volume(self.real_mic_id, v)
@@ -314,6 +317,8 @@ class AjustesMixin:
         self._s_check(p, t("Queue audio (do not interrupt)"), self.queue_var,
                       "queue_enabled")
         self._s_check(p, t("Normalize volume"), self.normalize_var, "normalize_audio")
+        self._s_slider(p, t("Audio cache limit"), "audio_cache_mb", 0, 1000, " MB", 200)
+        self._btn(p, t("Clear audio cache"), self.worker.cache.clear).pack(anchor="w", padx=24, pady=4)
         self._build_push_to_talk(p)
         self._build_offline_fallback(p)
         self._build_real_mic(p)

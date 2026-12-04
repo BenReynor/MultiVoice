@@ -18,6 +18,15 @@ EXCEPCIONES = {
     "cómo se dice": "reemplazo de ejemplo editable",
     # Nombre propio del estilo (como Discord o Cyberpunk), no se traduce.
     "Cálido": "nombre del tema estilo-calido",
+    # Abreviaturas que el separador de frases no corta (flujo_audio.py).
+    "dña": "abreviatura",
+    "pág": "abreviatura",
+    "págs": "abreviatura",
+    "núm": "abreviatura",
+    "cía": "abreviatura",
+    "admón": "abreviatura",
+    "máx": "abreviatura",
+    "mín": "abreviatura",
 }
 
 

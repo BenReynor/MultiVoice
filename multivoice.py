@@ -3,13 +3,16 @@
 # Uso: python3 multivoice.py
 
 import json
+import copy
 import os
 import queue
 import re
 import shutil
 import sys
 import tempfile
+import socket
 import threading
+import time
 import tkinter as tk
 import webbrowser
 from datetime import datetime
@@ -21,6 +24,8 @@ import customtkinter as ctk
 
 import actualizaciones
 import atajo
+import audio_cache
+import flujo_audio
 import etiquetas
 import idioma
 import instancia
@@ -88,6 +93,7 @@ DEFAULT_CONFIG = {
     "ptt_key": "",
     "ptt_margin_ms": 150,
     "interpret_tags": True,
+    "audio_cache_mb": 200,
 }
 
 
@@ -161,6 +167,8 @@ class SpeechWorker:
         # () -> (escuchar, hay_virtual) en el momento de reproducir
         self.salidas = salidas or (lambda: (True, True))
         self.fallback_config = fallback_config or (lambda: {})
+        self.cache = audio_cache.AudioCache(os.path.join(CONFIG_DIR, "audio_cache"))
+        self._sin_red_hasta = 0.0
         # cada trabajo encolado deja una ficha aquí; el trabajo real vive en
         # self.cola (así se puede quitar un elemento que aún espera)
         self.q = queue.Queue()
@@ -176,6 +184,33 @@ class SpeechWorker:
         self.cancel_event = threading.Event()
         self.ptt = pulsar_hablar.PulsarHablar()
         threading.Thread(target=self._run, daemon=True).start()
+
+    SIN_RED_SEGUNDOS = 120
+
+    def sin_red_reciente(self):
+        """True while a recent online failure says to use the local voice."""
+        return time.monotonic() < self._sin_red_hasta
+
+    def marcar_sin_red(self):
+        self._sin_red_hasta = time.monotonic() + self.SIN_RED_SEGUNDOS
+
+    @staticmethod
+    def hay_red(timeout=0.8):
+        """Quick check that the online voice services can be reached."""
+        for host in ("speech.platform.bing.com", "translate.google.com"):
+            try:
+                socket.create_connection((host, 443), timeout=timeout).close()
+                return True
+            except OSError:
+                continue
+        return False
+
+    def _respaldo_en_cache(self, selected, cfg, opciones, texto):
+        """True if the local fallback voice already has this phrase cached."""
+        engine, args, _label = self._fallback_voice(selected, cfg)
+        args.efectos = getattr(opciones, "efectos", [])
+        args.normalize = cfg.get("normalize_audio", True)
+        return self.cache.contiene(engine, dict(vars(args)), texto)
 
     def _run(self):
         try:
@@ -207,90 +242,125 @@ class SpeechWorker:
                 self._changed()
                 self.status_cb(t("🔊 Speaking..."))
                 tmp_dir = tempfile.mkdtemp(prefix="multivoice_")
-                tmp = os.path.join(tmp_dir, "speech.wav")
+                cfg = self.fallback_config()
+                stream = None
                 if job["engine"] == soundboard.MOTOR:
-                    wav = job["opts"]["file"]    # ya convertido: no se borra
+                    parts = [("file", job["opts"]["file"], None, None)]
                 else:
-                    args = SimpleNamespace(**job["opts"])
-                    args.normalize = self.fallback_config().get("normalize_audio", True)
-                    cfg = self.fallback_config()
                     tag_text = limpiar_texto.quitar_enlaces_markdown(job["text"], cfg)
-                    segments, tag_warnings = (etiquetas.analizar(tag_text)
-                                               if cfg.get("interpret_tags", True) else ([], []))
                     tagged = cfg.get("interpret_tags", True) and bool(etiquetas.PATRON.search(tag_text))
-                    text = preparar_texto(job, cfg) if not tagged else job["text"]
-                    try:
-                        if tagged:
-                            def synth_segment(texto, engine, opciones, destino,
-                                              cfg=cfg, generation=generation, job=job):
-                                nonlocal fallback_job
-                                try:
-                                    cleaned = preparar_texto({"text": texto, "opts": vars(opciones)}, cfg)
-                                    return tts_engine.synthesize(cleaned, engine, opciones, destino)
-                                except Exception:
-                                    selected = cfg.get("offline_fallback_voice", "robot")
-                                    if (generation != self.generation or engine not in ("edge", "gtts")
-                                            or selected == "disabled"):
-                                        raise
-                                    local_engine, local_args, label = self._fallback_voice(selected, cfg)
-                                    local_args.efectos = getattr(opciones, "efectos", [])
-                                    local_args.normalize = cfg.get("normalize_audio", True)
-                                    fallback_job = dict(job, engine=local_engine, opts=vars(local_args),
-                                                        voice_label=label)
-                                    cleaned = preparar_texto({"text": texto, "opts": vars(local_args)}, cfg)
-                                    return tts_engine.synthesize(cleaned, local_engine, local_args, destino)
-                            wav, warnings = etiquetas.combinar(
-                                segments, job, cfg, tmp_dir, lambda texto: texto,
-                                synth_segment, soundboard.carpeta(CONFIG_DIR))
-                            tag_warnings.extend(warnings)
-                            if wav is None:
-                                self.status_cb(t("Tag warning: {tags}", tags=", ".join(tag_warnings)))
-                                continue
+                    if tagged:
+                        segments, tag_warnings = etiquetas.analizar(tag_text)
+                    else:
+                        segments = [("text", job["text"], None, None)]
+                    parts = []
+                    for kind, value, voice, effect in segments:
+                        if kind == "text":
+                            parts.extend((kind, sentence, voice, effect) for sentence in flujo_audio.frases(value))
                         else:
-                            wav = tts_engine.synthesize(text, job["engine"], args, tmp)
+                            parts.append((kind, value, voice, effect))
+
+                def synth_segment(texto, engine, opciones, destino, cfg=cfg, generation=generation, job=job):
+                    nonlocal fallback_job
+                    cleaned = preparar_texto({"text": texto, "opts": vars(opciones)}, cfg)
+                    self.cache.max_bytes = max(0, int(cfg.get("audio_cache_mb", 200))) * 1024 * 1024
+                    options = dict(vars(opciones))
+                    if self.cache.get(engine, options, cleaned, destino):
+                        return destino
+                    selected = cfg.get("offline_fallback_voice", "robot")
+                    usa_respaldo = engine in ("edge", "gtts") and selected != "disabled"
+                    try:
+                        # After an online failure, go straight to the local voice
+                        # for a while: no wait for a timeout on every phrase, and
+                        # a cached local phrase sounds at once.
+                        if usa_respaldo and (self.sin_red_reciente()
+                                             or (self._respaldo_en_cache(selected, cfg, opciones, cleaned)
+                                                 and not self.hay_red())):
+                            raise OSError("no connection for the online engine")
+                        result = tts_engine.synthesize(cleaned, engine, opciones, destino)
                     except Exception:
-                        cfg = self.fallback_config()
-                        selected = cfg.get("offline_fallback_voice", "robot")
-                        if (generation != self.generation or job["engine"] not in ("edge", "gtts")
-                                or selected == "disabled"):
+                        if generation != self.generation or not usa_respaldo:
                             raise
-                        engine, args, label = self._fallback_voice(selected, cfg)
-                        args.efectos = job["opts"].get("efectos", [])
-                        args.normalize = cfg.get("normalize_audio", True)
-                        wav = tts_engine.synthesize(text, engine, args, tmp)
-                        fallback_job = dict(job, engine=engine, opts=vars(args), voice_label=label)
-                if generation != self.generation:
+                        self.marcar_sin_red()
+                        local_engine, local_args, label = self._fallback_voice(selected, cfg)
+                        local_args.efectos = getattr(opciones, "efectos", [])
+                        local_args.normalize = cfg.get("normalize_audio", True)
+                        fallback_job = dict(job, engine=local_engine, opts=vars(local_args), voice_label=label)
+                        local_options = dict(vars(local_args))
+                        if self.cache.get(local_engine, local_options, cleaned, destino):
+                            return destino
+                        result = tts_engine.synthesize(cleaned, local_engine, local_args, destino)
+                        self.cache.put(local_engine, local_options, cleaned, result)
+                        return result
+                    self.cache.put(engine, options, cleaned, result)
+                    return result
+
+                counter = iter(range(len(parts)))
+                def render(part, tmp_dir=tmp_dir, counter=counter, job=job, cfg=cfg,
+                           tag_warnings=tag_warnings, synth_segment=synth_segment):
+                    if part[0] == "file":
+                        return part[1]
+                    path = os.path.join(tmp_dir, f"part{next(counter)}.wav")
+                    result, warnings = etiquetas.preparar_tramo(
+                        part, job, cfg, path, synth_segment, soundboard.carpeta(CONFIG_DIR))
+                    tag_warnings.extend(warnings)
+                    return result
+
+                def cancelled(generation=generation):
+                    return generation != self.generation
+                audio = flujo_audio.producir(parts, render, cancelled)
+                first = next(audio, None)
+                if first is None or cancelled():
+                    audio.close()
+                    if tag_warnings and not cancelled():
+                        self.status_cb(t("Tag warning: {tags}", tags=", ".join(tag_warnings)))
                     continue
                 if fallback_job is not None:
                     self.status_cb(t("Offline: using a local voice"))
-                duracion, niveles = medidor.envolvente(wav)
+                duracion, niveles = medidor.envolvente(first)
                 escuchar, hay_virtual = self.salidas()
                 with self.lock:
-                    if generation != self.generation:
+                    if cancelled():
+                        audio.close()
                         continue
                     self.cancel_event.clear()
-                    cfg = self.fallback_config()
                     pressed = self.ptt.press(cfg.get("ptt_key", "")) if not job.get("preview") else False
                     margin = max(0, min(2000, int(cfg.get("ptt_margin_ms", 150)))) / 1000
                 if pressed and self.cancel_event.wait(margin):
+                    audio.close()
                     continue
-                with self.lock:
-                    if generation != self.generation:
-                        continue
-                    if job.get("preview"):
-                        procs = tts_engine.play_wav(wav, local_only=True)
-                    else:
-                        procs = tts_engine.play_wav(wav, escuchar, hay_virtual)
-                    self.procs = procs
                 self.cola.iniciar_audio(duracion, niveles)
-                self._wait_procs(procs)
-                if generation == self.generation:
-                    for proc in procs:
-                        code = proc.poll()
-                        if code not in (0, None):
-                            raise RuntimeError(f"Audio player exited with code {code}")
-                with self.lock:
-                    self.procs = []
+                try:
+                    if len(parts) == 1:
+                        with self.lock:
+                            if cancelled():
+                                continue
+                            procs = (tts_engine.play_wav(first, local_only=True) if job.get("preview")
+                                     else tts_engine.play_wav(first, escuchar, hay_virtual))
+                            self.procs = procs
+                        self._wait_procs(procs)
+                        if not cancelled():
+                            for proc in procs:
+                                code = proc.poll()
+                                if code not in (0, None):
+                                    raise RuntimeError(f"Audio player exited with code {code}")
+                    else:
+                        with self.lock:
+                            if cancelled():
+                                continue
+                            stream = tts_engine.ContinuousPlayer(escuchar, hay_virtual, bool(job.get("preview")))
+                            self.procs = [stream]
+                        stream.write(first)
+                        for wav in audio:
+                            if cancelled():
+                                break
+                            stream.write(wav)
+                finally:
+                    audio.close()
+                    if stream is not None:
+                        stream.close()
+                    with self.lock:
+                        self.procs = []
                 if generation == self.generation:
                     completado = True
                     if job.get("clear_after") and self.on_clear:
@@ -343,6 +413,38 @@ class SpeechWorker:
                     except Exception:
                         pass
                 return
+
+    def pregenerar(self, jobs, cfg):
+        """Warm the same per-sentence cache without blocking the interface."""
+        cfg = copy.deepcopy(cfg)
+        jobs = copy.deepcopy(jobs)
+        self.cache.max_bytes = max(0, int(cfg.get("audio_cache_mb", 200))) * 1024 * 1024
+        self.cache.trim()
+        def run():
+            with tempfile.TemporaryDirectory(prefix="multivoice-warm-") as directory:
+                for job in jobs:
+                    text = limpiar_texto.quitar_enlaces_markdown(job["text"], cfg)
+                    if cfg.get("interpret_tags", True) and etiquetas.PATRON.search(text):
+                        segments, _ = etiquetas.analizar(text)
+                    else:
+                        segments = [("text", text, None, None)]
+                    def synth(texto, engine, opciones, destino):
+                        cleaned = preparar_texto({"text": texto, "opts": vars(opciones)}, cfg)
+                        options = dict(vars(opciones))
+                        if not self.cache.get(engine, options, cleaned, destino):
+                            result = tts_engine.synthesize(cleaned, engine, opciones, destino)
+                            self.cache.put(engine, options, cleaned, result)
+                        return destino
+                    for kind, value, voice, effect in segments:
+                        if kind != "text":
+                            continue
+                        for sentence in flujo_audio.frases(value):
+                            try:
+                                etiquetas.preparar_tramo((kind, sentence, voice, effect), job, cfg,
+                                                          os.path.join(directory, "warm.wav"), synth, "")
+                            except Exception:
+                                continue
+        threading.Thread(target=run, daemon=True).start()
 
     def enqueue(self, job):
         with self.lock:

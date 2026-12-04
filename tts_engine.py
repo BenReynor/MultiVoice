@@ -641,3 +641,61 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+class ContinuousPlayer:
+    """Keep outputs open while successive 48 kHz stereo WAVs arrive."""
+    def __init__(self, escuchar, hay_virtual, local_only=False):
+        self.outputs = []
+        self.closed = False
+        if sys.platform.startswith('linux'):
+            for output in (['normal'] if local_only else plan_salidas(True, hay_virtual, escuchar)):
+                target = 'virtual-sink' if output == 'virtual' else get_default_sink()
+                if target:
+                    self.outputs.append(subprocess.Popen(
+                        ['pw-play', '--target=' + target, '--raw', '--format=s16',
+                         '--rate=48000', '--channels=2', '-'], stdin=subprocess.PIPE,
+                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+        else:
+            import sounddevice as sd
+            virtual = None if local_only else find_virtual_output()
+            for output in plan_salidas(False, virtual is not None, escuchar):
+                stream = sd.RawOutputStream(samplerate=48000, channels=2, dtype='int16',
+                                            device=virtual[0] if output == 'virtual' else None)
+                stream.start()
+                self.outputs.append(stream)
+
+    def write(self, path):
+        import wave
+        with wave.open(path, 'rb') as wav:
+            if (wav.getframerate(), wav.getnchannels(), wav.getsampwidth()) != (48000, 2, 2):
+                raise ValueError('Unexpected audio format')
+            while not self.closed:
+                data = wav.readframes(4096)
+                if not data:
+                    break
+                for output in self.outputs:
+                    if sys.platform.startswith('linux'):
+                        output.stdin.write(data)
+                    else:
+                        output.write(data)
+
+    def terminate(self):
+        self.closed = True
+        for output in self.outputs:
+            if sys.platform.startswith('linux'):
+                output.terminate()
+            else:
+                output.abort()
+
+    def close(self):
+        for output in self.outputs:
+            if sys.platform.startswith('linux'):
+                try:
+                    output.stdin.close()
+                    output.wait()
+                except (BrokenPipeError, OSError):
+                    pass
+            else:
+                output.stop()
+                output.close()

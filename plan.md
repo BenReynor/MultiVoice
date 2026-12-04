@@ -93,7 +93,7 @@ con `t()` y su entrada en `_ES`, y todo funciona igual en Linux y Windows.
 - [x] Plan B sin conexión
   criterio: si Edge o Google fallan por falta de red o error del servicio, el texto se dice con una voz local (la elegida en Ajustes → Audio «Offline fallback voice»: una voz Piper descargada o el robot) y la barra de estado avisa una vez («Sin conexión: usando voz local»); se puede desactivar; el fallo no bloquea la cola ni la interfaz; tests con el motor online simulado fallando (usa la voz de respaldo, avisa una sola vez, desactivado = error como hoy)
 
-- [B] Hablar mientras se genera y caché de audio
+- [ ] Hablar mientras se genera y caché de audio
   criterio: un texto largo se parte por frases y empieza a sonar en cuanto está la primera (sin esperar a las demás, también si el texto lleva etiquetas) mientras se generan las siguientes por adelantado; se mantiene el orden y no hay cortes entre frases cuando la siguiente ya está generada a tiempo (si una frase tarda más en generarse que en sonar la anterior, esperar a que esté lista es correcto); una caché local guarda cada audio generado con clave (motor, voz, ajustes, efectos, texto), con tope de tamaño configurable (por defecto 200 MB, se borra lo más antiguo) y botón «Vaciar caché» en Ajustes; repetir una frase rápida o del historial suena al instante; las frases rápidas se pregeneran en segundo plano al elegir perfil; tests: partir frases (abreviaturas, signos ¿?¡!, números), orden de reproducción, acierto/fallo de caché, tope de tamaño Lo no especificado NO es motivo de rechazo.
 
 - [x] Volumen igualado y botón Callar global
