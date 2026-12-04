@@ -102,3 +102,8 @@ Añade las tuyas con el botón "+ Nueva lección" de la pestaña Memoria, o a ma
 - Síntoma: El agente no cumplió el criterio tras 2 intentos.
 - Causa: gate_fail en la iteración 6: [GATE] ✗ juez: criterio NO cumplido (CONTEXTO.md sigue sin documentar los módulos nuevos, como voice_lab.py, etiquetas.py, packs.py, avatar.py y setup_wizard.py.) [GATE] ⏱ 01_ruff_python.py: 0.0 s [GATE] ⏱ 02_pytest_python.py: 8.3 s [GATE] ⏱ 90_multivoice.py: 68.3 s [GATE] juez: agente=codex (MODELO_JUEZ no aplica a codex) [GATE] ⏱ 98_criterio.py: 21.2 s
 - Prevención: Reformular la tarea en plan.md, dividirla en pasos más pequeños o revisar los criterios.
+
+## 2026-12-04 00:10 — Tarea bloqueada: Hablar mientras se genera y caché de audio
+- Síntoma: El agente no cumplió el criterio tras 2 intentos.
+- Causa: gate_fail en la iteración 1: [GATE] ✗ juez: criterio NO cumplido (Hay cortes si la frase siguiente tarda en generarse. Con etiquetas, se genera todo antes de reproducir.) [GATE] ⏱ 01_ruff_python.py: 0.0 s [GATE] ⏱ 02_pytest_python.py: 7.8 s [GATE] ⏱ 90_multivoice.py: 62.8 s [GATE] juez: agente=codex (MODELO_JUEZ no aplica a codex) [GATE] ⏱ 98_criterio.py: 13.5 s
+- Prevención: Reformular la tarea en plan.md, dividirla en pasos más pequeños o revisar los criterios.
