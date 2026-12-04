@@ -121,6 +121,23 @@ jobs:
           "${ARGS[@]}" multivoice.py
           ls -la dist
 
+      - name: AppImage (Linux x86_64)
+        if: matrix.label == 'linux-x86_64'
+        shell: bash
+        run: |
+          packaging/appimage.sh dist/multivoice appimage
+          # Check the contents: launcher, icon and desktop entry.
+          ./appimage/MultiVoice-x86_64.AppImage --appimage-extract >/dev/null
+          test -x squashfs-root/AppRun && test -e squashfs-root/.DirIcon && test -f squashfs-root/multivoice.desktop
+
+      - name: Upload AppImage
+        if: matrix.label == 'linux-x86_64'
+        uses: actions/upload-artifact@v4
+        with:
+          name: multivoice-appimage
+          path: appimage/MultiVoice-x86_64.AppImage
+          if-no-files-found: error
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
@@ -147,6 +164,10 @@ jobs:
           cd artifacts
           for d in */; do
             name="${d%/}"
+            if [ "$name" = "multivoice-appimage" ]; then
+              cp "$d"/MultiVoice-x86_64.AppImage ../
+              continue
+            fi
             zip -r "../${name}.zip" "$d"
           done
       - name: Create release
@@ -154,9 +175,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" ./*.zip --clobber
+            gh release upload "$GITHUB_REF_NAME" ./*.zip ./*.AppImage --clobber
           else
-            gh release create "$GITHUB_REF_NAME" ./*.zip \
+            gh release create "$GITHUB_REF_NAME" ./*.zip ./*.AppImage \
               --title "MultiVoice $GITHUB_REF_NAME" \
               --generate-notes
           fi

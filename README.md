@@ -82,6 +82,7 @@ Download the file for your system from [Releases](https://github.com/BenReynor/M
 - `multivoice-linux-x86_64.zip` → Linux on Intel/AMD processors (most common)
 - `multivoice-linux-arm64.zip` → Linux on ARM (Raspberry Pi, many ARM boards)
 - `multivoice-windows-x64.zip` → Windows
+- `MultiVoice-x86_64.AppImage` → Linux Intel/AMD in a single file, no unzipping (see below)
 
 Nothing is installed and no shortcuts are created: the executable runs from wherever you unzip it.
 
@@ -89,6 +90,11 @@ Nothing is installed and no shortcuts are created: the executable runs from wher
   ```bash
   chmod +x multivoice && ./multivoice
   ```
+- **Linux with the AppImage:** the same, without unzipping. It creates the 🎤 like the binary and takes the same orders (`--decir`, `--callar`…):
+  ```bash
+  chmod +x MultiVoice-x86_64.AppImage && ./MultiVoice-x86_64.AppImage
+  ```
+  If it says FUSE is missing, install `libfuse2` (or run it with `--appimage-extract-and-run`).
 - **Windows:** run it; if SmartScreen shows “Windows protected your PC”, choose *More info → Run anyway* (the executable is not signed).
 
 The binary includes Python, the speech libraries, `ffmpeg` and `espeak-ng`. It does not include the virtual audio cable for Windows, which must be installed separately (see below).
