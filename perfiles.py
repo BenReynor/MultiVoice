@@ -134,20 +134,22 @@ class PerfilesMixin:
             dropdown_font=self.font(), command=self._on_profile_selected)
         self.profile_menu.pack(side="left")
         self.profile_buttons = []
-        for texto, cmd in (("＋", self.profile_save_new),
-                           ("💾", self.profile_update),
-                           ("✎", self.profile_rename),
-                           ("🗑", self.profile_delete)):
-            b = self._btn(parent, texto, cmd, height=h)
+        for texto, cmd, nombre in (("＋", self.profile_save_new, t("New profile")),
+                                   ("💾", self.profile_update, t("Update profile")),
+                                   ("✎", self.profile_rename, t("Rename profile")),
+                                   ("🗑", self.profile_delete, t("Delete profile"))):
+            b = self._btn(parent, texto, cmd, height=h, tooltip=nombre)
             b.configure(width=h)
             b.pack(side="left", padx=(4, 0))
             self.profile_buttons.append(b)
         self._reg(self.lbl_profile,
                   lambda w: w.configure(text_color=self._col("--text")))
         self._reg(self.profile_menu, self._paint_menu)
-        self.voice_lab_button = self._btn(parent, t("Voice lab"), self.open_voice_lab)
+        tools = ctk.CTkFrame(parent.master, fg_color="transparent")
+        tools.pack(fill="x", padx=14, pady=(0, 8))
+        self.voice_lab_button = self._btn(tools, t("Voice lab"), self.open_voice_lab)
         self.voice_lab_button.pack(side="left", padx=(6, 0))
-        self.avatar_button = self._btn(parent, t("Avatar"), self.open_avatar)
+        self.avatar_button = self._btn(tools, t("Avatar"), self.open_avatar)
         self.avatar_button.pack(side="left", padx=(6, 0))
         self._refresh_profiles()
 

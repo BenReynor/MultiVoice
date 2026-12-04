@@ -17,12 +17,13 @@ import tkinter as tk
 import webbrowser
 from datetime import datetime
 from time import monotonic
-from tkinter import ttk, filedialog
+from tkinter import filedialog, font as tkfont, ttk
 from types import SimpleNamespace
 
 import customtkinter as ctk
 
 import actualizaciones
+import accesibilidad
 import atajo
 import audio_cache
 import flujo_audio
@@ -72,6 +73,7 @@ DEFAULT_CONFIG = {
     "check_updates": True,
     "ignored_version": "",
     "language": idioma.POR_DEFECTO,
+    "text_size": 100,
     "setup_complete": False,
     "theme": temas.TEMA_POR_DEFECTO,
     "theme_mode": None,
@@ -488,6 +490,7 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
         avance = progreso or (lambda texto, fraccion: None)
         self.cfg = load_config()
         idioma.set_idioma(self.cfg.get("language"))
+        accesibilidad.instalar(self)
         avance(t("Reading your settings…"), 0.05)
         self._save_job = None
         self._update_poll_job = None
@@ -524,8 +527,10 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
                              self._hay_virtual()),
             fallback_config=lambda: self.cfg)
 
-        self.style = ttk.Style()
+        self.style = ttk.Style(root)
         self.style.theme_use("clam")
+        self.native_font = tkfont.Font(root)
+        self._apply_text_size(self.cfg.get("text_size", 100))
         avance(t("Preparing the window…"), 0.4)
         self._build_ui()
         self.add_tab()
@@ -697,6 +702,25 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
                            size=size or self._px("--fs-md", 13),
                            weight="bold" if bold else "normal")
 
+    def _apply_text_size(self, size):
+        try:
+            size = max(90, min(150, int(size)))
+        except (TypeError, ValueError, OverflowError):
+            size = 100
+        self.cfg["text_size"] = size
+        scale = size / 100
+        ctk.set_widget_scaling(scale)
+        native_scale = scale * self.root._get_window_scaling()
+        self.native_font.configure(family=pu.UI_FONT,
+                                   size=-round(self._px("--fs-md", 13) * native_scale))
+        self.style.configure("Voice.TCombobox", font=self.native_font,
+                             arrowsize=round(14 * native_scale), padding=round(4 * native_scale))
+        selector_list = getattr(self, "selector_list", None)
+        if selector_list is not None and selector_list.winfo_exists():
+            selector_list.configure(highlightthickness=round(2 * native_scale))
+        if hasattr(self, "voice_controls"):
+            self.root.after_idle(self._fit_voice_controls)
+
     def _reg(self, widget, fn):
         """Registra cómo se pinta un widget con la paleta (ver apply_theme) y lo
         pinta ya: los widgets creados después de aplicar el tema (filas de
@@ -728,17 +752,21 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
         self.title_label = ctk.CTkLabel(self.top, text="🎙 MultiVoice",
                                         font=self.font(fs + 5, True))
         self.title_label.pack(side="left", padx=16)
-        self.btn_settings = self._btn(self.top, t("⚙ Settings"), self.open_settings)
-        self.btn_settings.pack(side="right", padx=(6, 16), pady=6)
-        self._btn(self.top, t("Import pack"), self.import_pack_dialog).pack(side="right", padx=3)
-        self._btn(self.top, t("Export pack"), self.export_pack_dialog).pack(side="right", padx=3)
+        self.lbl_theme = ctk.CTkLabel(self.top, text=t("Theme"), font=self.font())
         self.theme_entries = self._theme_entries()
         self.theme_menu = ctk.CTkOptionMenu(
-            self.top, values=[e[0] for e in self.theme_entries], height=h,
+            self.top, values=[e[0] for e in self.theme_entries], width=115, height=h,
             corner_radius=r, font=self.font(), dropdown_font=self.font(),
             command=self._on_theme_selected)
+        export_pack = self._btn(self.top, t("Export pack"), self.export_pack_dialog)
+        import_pack = self._btn(self.top, t("Import pack"), self.import_pack_dialog)
+        self.btn_settings = self._btn(self.top, t("⚙ Settings"), self.open_settings)
+        self.btn_settings.configure(width=95)
+        self.btn_settings.pack(side="right", padx=(6, 16), pady=6)
+        for button in (import_pack, export_pack):
+            button.configure(width=110)
+            button.pack(side="right", padx=3)
         self.theme_menu.pack(side="right", pady=6)
-        self.lbl_theme = ctk.CTkLabel(self.top, text=t("Theme"), font=self.font())
         self.lbl_theme.pack(side="right", padx=(0, 8))
         self._reg(self.top, lambda w: w.configure(fg_color=self._col("--surface")))
         self._reg(self.title_label, lambda w: w.configure(
@@ -755,31 +783,38 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
         self._reg(self.status, lambda w: w.configure(
             fg_color=self._col("--surface-2"), text_color=self._col("--text-2")))
 
-        # ---- Panel lateral: suena / cola / historial ----
-        self._build_cola_panel()
-
+        # Keep the editor visible when a large text size needs more space for controls.
+        self.voice_controls = ctk.CTkScrollableFrame(self.root, fg_color="transparent",
+                                                     height=260)
+        self.voice_controls._scrollbar.configure(height=0)
+        self.voice_controls.pack(fill="x", padx=12, pady=(10, 0))
+        self._reg(self.voice_controls, lambda w: w.configure(
+            scrollbar_button_color=self._col("--border-strong"),
+            scrollbar_button_hover_color=self._col("--accent")))
         # ---- Barra de motor y voz ----
-        self.voice_card = ctk.CTkFrame(self.root, corner_radius=rl)
-        self.voice_card.pack(fill="x", padx=12, pady=(10, 0))
+        self.voice_card = ctk.CTkFrame(self.voice_controls, corner_radius=rl)
+        self.voice_card.pack(fill="x")
         self._reg(self.voice_card, self._paint_card)
         inner = ctk.CTkFrame(self.voice_card, fg_color="transparent")
         inner.pack(fill="x", padx=14, pady=(10, 8))
+        inner.grid_columnconfigure(1, weight=1)
         self.lbl_engine = ctk.CTkLabel(inner, text=t("Engine"),
                                        font=self.font(fs, True))
-        self.lbl_engine.pack(side="left", padx=(0, 8))
+        self.lbl_engine.grid(row=0, column=0, sticky="w", padx=(0, 8))
         self.engine_menu = ctk.CTkOptionMenu(
             inner, values=list(ENGINES.values()), width=150, height=h,
             corner_radius=r, font=self.font(), dropdown_font=self.font(),
             command=self._on_engine_selected)
-        self.engine_menu.pack(side="left", padx=(0, 12))
+        self.engine_menu.grid(row=0, column=1, sticky="w", pady=(0, 6))
         self.lbl_voice = ctk.CTkLabel(inner, text=t("Voice"), font=self.font(fs, True))
-        self.lbl_voice.pack(side="left", padx=(0, 8))
-        self.btn_probe = self._btn(inner, t("👂 Test"), self.probe_voice)
-        self.btn_probe.pack(side="right", padx=(10, 0))
+        self.lbl_voice.grid(row=1, column=0, sticky="w", padx=(0, 8))
         self.voice_combo = VoiceButton(inner, text="", height=h, corner_radius=r,
                                        font=self.font(), anchor="w",
                                        command=self.open_voice_selector)
-        self.voice_combo.pack(side="left", fill="x", expand=True)
+        self.btn_probe = self._btn(inner, t("👂 Test"), self.probe_voice)
+        self.btn_probe.configure(width=90)
+        self.voice_combo.grid(row=1, column=1, sticky="ew")
+        self.btn_probe.grid(row=1, column=2, padx=(10, 0))
         # Perfil en su propia fila: en la misma línea que la voz quedaba fuera
         # de la ventana con anchos pequeños.
         fila_perfil = ctk.CTkFrame(self.voice_card, fg_color="transparent")
@@ -791,8 +826,8 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
         self._reg(self.voice_combo, lambda w: self._paint_button(w, False))
 
         # ---- Ajuste de voz (solo los controles del motor elegido) ----
-        self.cfg_frame = ctk.CTkFrame(self.root, corner_radius=rl)
-        self.cfg_frame.pack(fill="x", padx=12, pady=(8, 0))
+        self.cfg_frame = ctk.CTkFrame(self.voice_controls, corner_radius=rl)
+        self.cfg_frame.pack(fill="x", pady=(8, 0))
         self._reg(self.cfg_frame, self._paint_card)
         self.cfg_inner = ctk.CTkFrame(self.cfg_frame, fg_color="transparent")
         self.cfg_inner.pack(fill="x", padx=14, pady=10)
@@ -864,6 +899,25 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
         self.btn_save.pack(side="left", padx=(8, 0))
         self._reg(self.hint, lambda w: self._paint_hint())
 
+        # Place the sidebar on the right while keeping it after the editor in Tab order.
+        self._build_cola_panel()
+        for widget in (self.top, self.bottom, self.status, self.voice_controls):
+            tk.Misc.bind(widget, "<Configure>", self._schedule_voice_controls_fit, add="+")
+        self.root.bind("<Configure>", self._schedule_voice_controls_fit, add="+")
+
+    def _schedule_voice_controls_fit(self, event):
+        if event.widget in (self.root, self.top, self.bottom, self.status, self.voice_controls):
+            self.root.after_idle(self._fit_voice_controls)
+
+    def _fit_voice_controls(self):
+        scale = self.voice_controls._get_widget_scaling()
+        remaining = self.root.winfo_height() - sum(
+            widget.winfo_height() for widget in (self.top, self.bottom, self.status))
+        available = max(100, remaining - 200 - round(35 * scale))
+        height = round(min(available, self.voice_controls.winfo_reqheight()) / scale)
+        if self.voice_controls.cget("height") != height:
+            self.voice_controls.configure(height=height)
+
     def _slider_row(self, key, name, lo, hi):
         fs = self._px("--fs-md", 13)
         row = ctk.CTkFrame(self.cfg_inner, fg_color="transparent")
@@ -885,13 +939,15 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
         self._reg(val, lambda w: w.configure(text_color=self._col("--text-2")))
         self._reg(s, self._paint_slider)
 
-    def _btn(self, parent, text, command, accent=False, height=None, big=False):
+    def _btn(self, parent, text, command, accent=False, height=None, big=False, tooltip=None):
         btn = ctk.CTkButton(
             parent, text=text, command=command, cursor="hand2",
             height=height or self._px("--control-h", 36),
             corner_radius=self._px("--radius", 8),
             font=self.font(self._px("--fs-md", 13) + (3 if big else 0), accent))
         self._reg(btn, lambda w, a=accent: self._paint_button(w, a))
+        if tooltip:
+            accesibilidad.tooltip(btn, tooltip, self.native_font)
         return btn
 
     # ---------- Pintado ----------
@@ -1291,6 +1347,8 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
         text.bind("<<Paste>>", lambda event: text.after_idle(color_tags), add="+")
         text.bind("<Return>", lambda e: (self.speak(text), "break")[1])
         text.bind(f"<{pu.MOD}-Return>", lambda e: (self.speak(text), "break")[1])
+        text.bind("<Tab>", lambda e: accesibilidad.move_focus(e.widget.tk_focusNext()))
+        text.bind("<<PrevWindow>>", lambda e: accesibilidad.move_focus(e.widget.tk_focusPrev()))
         self.tab_texts[name] = text
         self._paint_text(text)
         self.tabview.set(name)
@@ -1335,6 +1393,7 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
                            lambda e, n=n: (self.decir_numero(n), "break")[1])
             self.root.bind(f"<Control-Shift-Key-{n}>", self._atajo_perfil)
         self.root.bind("<Control-Shift-KeyPress>", self._atajo_perfil)
+        self.root.bind("<Escape>", lambda e: self.on_close())
         self.root.protocol("WM_DELETE_WINDOW", self.on_close)
 
     def _atajo_perfil(self, event):

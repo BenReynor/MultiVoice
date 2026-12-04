@@ -168,9 +168,9 @@ class SoundboardMixin:
                           lambda j=i: self.sb_reproducir(j))
             b.configure(anchor="w")
             b.pack(side="left", fill="x", expand=True)
-            for texto, cmd in (("✕", lambda j=i: self.sb_borrar(j)),
-                               ("✎", lambda j=i: self.sb_renombrar(j))):
-                bb = self._btn(fila, texto, cmd)
+            for texto, cmd, nombre in (("✕", lambda j=i: self.sb_borrar(j), t("Delete")),
+                                       ("✎", lambda j=i: self.sb_renombrar(j), t("Rename sound"))):
+                bb = self._btn(fila, texto, cmd, tooltip=nombre)
                 bb.configure(width=h)
                 bb.pack(side="right", padx=(4, 0))
 

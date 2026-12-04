@@ -6,6 +6,7 @@ import tkinter as tk
 
 import customtkinter as ctk
 
+import accesibilidad
 from cola import recortar
 from idioma import t
 
@@ -22,7 +23,8 @@ class ColaMixin:
         self._nivel_visible = 0.0
         self._cola_timer = None
         self.cola_panel = ctk.CTkFrame(self.root, width=ancho)
-        self.cola_panel.pack(side="right", fill="y", padx=(0, 12), pady=(10, 8))
+        self.cola_panel.pack(side="right", fill="y", padx=(0, 12), pady=(10, 8),
+                             before=self.voice_controls._parent_frame)
         self.cola_panel.pack_propagate(False)
         self._reg(self.cola_panel, self._paint_card)
         caja = ctk.CTkFrame(self.cola_panel, fg_color="transparent")
@@ -141,6 +143,8 @@ class ColaMixin:
                 border_width=1, border_color=self._col("--border-strong"),
                 corner_radius=self._px("--radius", 8))
             btn.pack(side="right", padx=4, pady=4)
+            accesibilidad.tooltip(btn, t("Remove from queue") if icono == "✕" else t("Repeat"),
+                                  self.native_font)
             textos = ctk.CTkFrame(fila, fg_color="transparent")
             textos.pack(side="left", fill="x", expand=True, padx=(8, 0), pady=4)
             ctk.CTkLabel(textos, text=recortar(el.texto, CARACTERES_FILA),

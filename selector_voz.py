@@ -36,7 +36,8 @@ class SelectorVozMixin:
         win.minsize(580, 400)
         win.configure(fg_color=self._col("--bg"))
         win.transient(self.root)
-        win.bind("<Escape>", lambda event: win.destroy())
+        win.protocol("WM_DELETE_WINDOW", self._close_voice_selector)
+        win.bind("<Escape>", lambda event: self._close_voice_selector())
         self.selector_voices = []
         for engine in ENGINES:
             voices = (self.voices if engine == self.current_engine else
@@ -58,27 +59,42 @@ class SelectorVozMixin:
         self.selector_search = tk.StringVar()
         bar = ctk.CTkFrame(win, fg_color=self._col("--surface"))
         bar.pack(fill="x", padx=12, pady=12)
+        self.style.map("Voice.TCombobox",
+                       fieldbackground=[("readonly", self._col("--surface-2"))],
+                       foreground=[("readonly", self._col("--text"))],
+                       bordercolor=[("focus", self._col("--focus")),
+                                    ("!focus", self._col("--border-strong"))])
         langs = sorted({self._voice_language(v) for v in self.selector_voices} - {""})
-        for label, variable, values, attr in (
+        for index, (label, variable, values, attr) in enumerate((
             (t("Language"), self.selector_language, [t("All languages")] + langs, "selector_language_menu"),
             (t("Engine"), self.selector_engine, [t("All engines")] + list(ENGINES.values()), "selector_engine_menu"),
-        ):
+        )):
             col = ctk.CTkFrame(bar, fg_color="transparent")
-            col.pack(side="left", padx=8, pady=8)
+            col.grid(row=0, column=index, sticky="ew", padx=8, pady=8)
+            bar.grid_columnconfigure(index, weight=1)
             ctk.CTkLabel(col, text=label, text_color=self._col("--text")).pack(anchor="w")
-            menu = ttk.Combobox(col, textvariable=variable, values=values, state="readonly", width=17, takefocus=True)
-            menu.pack()
+            menu = ttk.Combobox(col, textvariable=variable, values=values, state="readonly",
+                                style="Voice.TCombobox", font=self.native_font, width=14, takefocus=True)
+            menu.pack(fill="x")
+            # ttk creates this Listbox in Tcl and gives it a separate default font.
+            popdown = menu.tk.call("ttk::combobox::PopdownWindow", menu)
+            menu.tk.call(f"{popdown}.f.l", "configure", "-font", self.native_font,
+                         "-background", self._col("--surface-2"), "-foreground", self._col("--text"),
+                         "-selectbackground", self._col("--accent"),
+                         "-selectforeground", self._col("--accent-text"))
+            for key in ("<Return>", "<space>"):
+                menu.bind(key, lambda e, m=menu: (m.tk.call("ttk::combobox::Post", m), "break")[1])
             menu.bind("<Up>", lambda e, m=menu: self._selector_cycle(m, -1))
             menu.bind("<Down>", lambda e, m=menu: self._selector_cycle(m, 1))
             setattr(self, attr, menu)
         col = ctk.CTkFrame(bar, fg_color="transparent")
-        col.pack(side="left", fill="x", expand=True, padx=8, pady=8)
+        col.grid(row=1, column=0, columnspan=2, sticky="ew", padx=8, pady=(0, 8))
         ctk.CTkLabel(col, text=t("Search name, language or country"), text_color=self._col("--text")).pack(anchor="w")
         self.selector_entry = ctk.CTkEntry(col, textvariable=self.selector_search, fg_color=self._col("--surface"),
                                            text_color=self._col("--text"), border_color=self._col("--border-strong"))
         self.selector_entry.pack(fill="x")
         ctk.CTkLabel(win, text=t("Up/Down: select · Space: preview · F: favorite · Enter: choose · Esc: cancel"),
-                     text_color=self._col("--text-2")).pack(anchor="w", padx=12)
+                     text_color=self._col("--text-2"), justify="left", wraplength=350).pack(anchor="w", padx=12)
         frame = ctk.CTkFrame(win, fg_color=self._col("--surface"))
         frame.pack(fill="both", expand=True, padx=12, pady=8)
         self.selector_list = tk.Listbox(frame, exportselection=False, takefocus=True, activestyle="none",
@@ -86,9 +102,12 @@ class SelectorVozMixin:
                                         selectbackground=self._col("--accent"),
                                         selectforeground=self._col("--accent-text"),
                                         highlightbackground=self._col("--border-strong"),
-                                        highlightcolor=self._col("--accent"),
-                                        highlightthickness=2, borderwidth=0, font=self.font())
-        scrollbar = tk.Scrollbar(frame, command=self.selector_list.yview)
+                                        highlightcolor=self._col("--focus"),
+                                        highlightthickness=round(2 * self.cfg["text_size"] / 100),
+                                        borderwidth=0, font=self.native_font, width=1)
+        scrollbar = ctk.CTkScrollbar(frame, command=self.selector_list.yview,
+                                     button_color=self._col("--border-strong"),
+                                     button_hover_color=self._col("--accent"))
         self.selector_list.configure(yscrollcommand=scrollbar.set)
         scrollbar.pack(side="right", fill="y")
         self.selector_list.pack(side="left", fill="both", expand=True)
@@ -99,17 +118,23 @@ class SelectorVozMixin:
         self.selector_list.bind("<Double-Button-1>", lambda e: self._selector_action("choose"))
         actions = ctk.CTkFrame(win, fg_color="transparent")
         actions.pack(fill="x", padx=12, pady=(0, 12))
-        ctk.CTkButton(actions, text=t("Browse Piper voices"), command=self._browse_piper,
-                      fg_color=self._col("--surface-2"), hover_color=self._col("--surface-hover"),
-                      text_color=self._col("--text")).pack(side="right")
-        for label, action in (("☆", "favorite"), ("▶", "preview"), (t("Choose a voice"), "choose")):
-            ctk.CTkButton(actions, text=label, command=lambda a=action: self._selector_action(a),
-                          fg_color=self._col("--surface-2"), hover_color=self._col("--surface-hover"),
-                          text_color=self._col("--text")).pack(side="left", padx=(0, 6))
+        for index, (label, command) in enumerate((
+            ("☆ " + t("Favorite"), lambda: self._selector_action("favorite")),
+            ("▶ " + t("Listen"), lambda: self._selector_action("preview")),
+            (t("Choose a voice"), lambda: self._selector_action("choose")),
+            (t("Browse Piper voices"), self._browse_piper),
+        )):
+            self._btn(actions, label, command, accent=index == 2).grid(
+                row=index // 2, column=index % 2, padx=3, pady=3, sticky="ew")
+            actions.grid_columnconfigure(index % 2, weight=1)
         for var in (self.selector_language, self.selector_engine, self.selector_search):
             var.trace_add("write", lambda *_: self._render_voice_selector())
         self._render_voice_selector()
-        win.after(100, self.selector_language_menu.focus_set)
+        self.selector_language_menu.focus_set()
+
+    def _close_voice_selector(self):
+        self.voice_selector.destroy()
+        tk.Misc.focus_set(self.voice_combo)
 
     @staticmethod
     def _selector_cycle(menu, step):
@@ -184,5 +209,5 @@ class SelectorVozMixin:
                     self.voices.insert(0, voice)
                 self.voice_combo.set(voice["label"])
                 self._on_voice_changed()
-                self.voice_selector.destroy()
+                self._close_voice_selector()
         return "break"

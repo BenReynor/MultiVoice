@@ -235,9 +235,9 @@ class FrasesMixin:
             cab.pack(fill="x", pady=(8, 2))
             ctk.CTkLabel(cab, text=cat, font=self.font(None, True),
                          text_color=c("--text")).pack(side="left", padx=4)
-            for texto, cmd in (("🗑", lambda k=cat: self.categoria_borrar(k)),
-                               ("✎", lambda k=cat: self.categoria_renombrar(k))):
-                b = self._btn(cab, texto, cmd, height=h - 8)
+            for texto, cmd, nombre in (("🗑", lambda k=cat: self.categoria_borrar(k), t("Delete category")),
+                                       ("✎", lambda k=cat: self.categoria_renombrar(k), t("Rename category"))):
+                b = self._btn(cab, texto, cmd, height=h - 8, tooltip=nombre)
                 b.configure(width=h - 4)
                 b.pack(side="right", padx=(4, 0))
             if not lista:
@@ -254,10 +254,10 @@ class FrasesMixin:
                               lambda k=cat, j=i: self.decir_frase(k, j))
                 b.configure(anchor="w")
                 b.pack(side="left", fill="x", expand=True)
-                for texto, cmd in (
-                        ("✕", lambda k=cat, j=i: self.frase_borrar(k, j)),
-                        ("✎", lambda k=cat, j=i: self.frase_dialogo(k, j))):
-                    bb = self._btn(fila, texto, cmd)
+                for texto, cmd, nombre in (
+                        ("✕", lambda k=cat, j=i: self.frase_borrar(k, j), t("Delete")),
+                        ("✎", lambda k=cat, j=i: self.frase_dialogo(k, j), t("Edit phrase"))):
+                    bb = self._btn(fila, texto, cmd, tooltip=nombre)
                     bb.configure(width=h)
                     bb.pack(side="right", padx=(4, 0))
 
