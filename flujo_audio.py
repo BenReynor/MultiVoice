@@ -19,10 +19,12 @@ _ABBREVIATIONS = {
 def frases(texto):
     result = []
     start = 0
-    for match in re.finditer(r'[.!?]+[\"\'»”)]*(?=\s|$)', texto):
+    # Closing quotes, brackets and Markdown marks (**bold**, _italic_,
+    # `code`, ~~strike~~) may follow the punctuation.
+    for match in re.finditer(r'[.!?]+[\"\'»”)\]*_`~]*(?=\s|$)', texto):
         end = match.end()
         # Look behind the punctuation, not just inside the matched punctuation.
-        before = texto[start:match.end()].rstrip('"\'»”)')
+        before = texto[start:match.end()].rstrip('"\'»”)]*_`~')
         word = re.search(r'([\w.]+)\.$', before)
         if match.group().startswith('.') and word:
             name = word.group(1).casefold()

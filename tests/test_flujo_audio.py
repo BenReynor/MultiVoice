@@ -141,3 +141,10 @@ def test_frases_respeta_abreviaturas_comunes():
         "Tel. 555 1234, aprox. a las 3.", "Gracias."]
     assert flujo_audio.frases("See e.g. this. I said no. Done.") == [
         "See e.g. this.", "I said no.", "Done."]
+
+
+def test_frases_con_marcas_markdown():
+    assert flujo_audio.frases("**Hola.** Adiós.") == ["**Hola.**", "Adiós."]
+    assert flujo_audio.frases("Esto es _importante._ Sigue. ~~Viejo.~~ Nuevo!") == [
+        "Esto es _importante._", "Sigue.", "~~Viejo.~~", "Nuevo!"]
+    assert flujo_audio.frases("El **Dr.** García vino. Fin.") == ["El **Dr.** García vino.", "Fin."]
