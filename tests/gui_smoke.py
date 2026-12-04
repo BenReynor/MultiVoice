@@ -417,10 +417,18 @@ assert update_check.get()
 size_slider = next(w for row in app._sections["General"].winfo_children()
                    for w in row.winfo_children() if isinstance(w, ctk.CTkSlider)
                    and w._from_ == 90 and w._to == 150)
-tk.Misc.focus_force(size_slider)
-root.update()
-size_slider.event_generate("<End>")
-root.update()
+# Windows may not give the new window the focus at once: retry until the key
+# reaches the slider.
+_limite = time.monotonic() + 5
+while True:
+    win.focus_force()
+    tk.Misc.focus_force(size_slider)
+    root.update()
+    size_slider.event_generate("<End>")
+    root.update()
+    if app.cfg.get("text_size") == 150 or time.monotonic() > _limite:
+        break
+    time.sleep(0.1)
 assert app.cfg["text_size"] == 150
 app._flush_config()
 assert mv.load_config()["text_size"] == 150
