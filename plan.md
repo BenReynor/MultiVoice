@@ -93,7 +93,7 @@ con `t()` y su entrada en `_ES`, y todo funciona igual en Linux y Windows.
 - [x] Plan B sin conexión
   criterio: si Edge o Google fallan por falta de red o error del servicio, el texto se dice con una voz local (la elegida en Ajustes → Audio «Offline fallback voice»: una voz Piper descargada o el robot) y la barra de estado avisa una vez («Sin conexión: usando voz local»); se puede desactivar; el fallo no bloquea la cola ni la interfaz; tests con el motor online simulado fallando (usa la voz de respaldo, avisa una sola vez, desactivado = error como hoy)
 
-- [ ] Hablar mientras se genera y caché de audio
+- [B] Hablar mientras se genera y caché de audio
   criterio: un texto largo se parte por frases y empieza a sonar en cuanto está la primera (sin esperar a las demás, también si el texto lleva etiquetas) mientras se generan las siguientes por adelantado; se mantiene el orden y no hay cortes entre frases cuando la siguiente ya está generada a tiempo (si una frase tarda más en generarse que en sonar la anterior, esperar a que esté lista es correcto); una caché local guarda cada audio generado con clave (motor, voz, ajustes, efectos, texto), con tope de tamaño configurable (por defecto 200 MB, se borra lo más antiguo) y botón «Vaciar caché» en Ajustes; repetir una frase rápida o del historial suena al instante; las frases rápidas se pregeneran en segundo plano al elegir perfil; tests: partir frases (abreviaturas, signos ¿?¡!, números), orden de reproducción, acierto/fallo de caché, tope de tamaño Lo no especificado NO es motivo de rechazo.
 
 - [x] Volumen igualado y botón Callar global
@@ -164,7 +164,7 @@ Verificación manual:
 - [x] Asistente de VB-CABLE en Windows
   criterio: si en Windows no se detecta VB-CABLE, en vez de solo avisar se muestra una guía paso a paso (qué es, botón que abre la página oficial de descarga, instalar como administrador, reiniciar) y un botón «Check again» que lo detecta sin reiniciar la app; tests de la detección con dispositivos simulados
 
-- [ ] Accesibilidad
+- [B] Accesibilidad
   criterio: toda la ventana principal, Ajustes, el selector de voces y el Voice lab se pueden usar solo con teclado (orden de tabulación lógico, foco visible en todos los temas, Enter/Espacio activan, Esc cierra); Ajustes → General tiene «Text size» (90–150 %) que escala toda la interfaz; los botones solo con icono tienen texto alternativo o tooltip; tests: gui_smoke recorre con Tab los controles principales y aplica el tamaño 150 % sin errores Lo no especificado NO es motivo de rechazo.
 
 - [x] Aviso de versión nueva
