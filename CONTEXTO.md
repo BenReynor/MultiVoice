@@ -26,6 +26,31 @@ Hablar y la gente escucha la voz elegida.
 | `virtualmic.py` | Crear y quitar el micrófono virtual en Linux |
 | `library.py` | Limpieza de la biblioteca (solo archivos `voz_*` de más de 30 días) |
 | `platform_utils.py` | Rutas de configuración y biblioteca por sistema, fuentes, tecla modificadora |
+| `version.py` | Versión única de la app (la usan la interfaz, el aviso de versión y PyInstaller) |
+| `idioma.py` | Idiomas de la interfaz: texto fuente en inglés y catálogo español |
+| `temas.py` | Temas: lee `assets/temas/<nombre>.css` (contrato ui-tokens) |
+| `pantalla_carga.py` | Pantalla de carga mientras se construye la ventana principal |
+| `ajustes.py` | Ventana de Ajustes y diálogos modales (mezcla para `TTSApp`) |
+| `perfiles.py` | Perfiles de voz con nombre (motor, voz, velocidad, tono, volumen, efectos) |
+| `selector_voz.py` | Selector de voces usable con teclado: idioma, buscador, escucha previa y favoritas |
+| `piper_local.py` / `piper_ui.py` / `piper_checksums.py` | Voces Piper sin internet: catálogo, descargas verificadas (SHA-256) y cancelables, instalación desde Ajustes |
+| `efectos.py` | Catálogo de 27 efectos encadenables (tono, robots, personajes, lugares, aparatos) y sus filtros de ffmpeg |
+| `voice_lab.py` | Vista Voice lab: editar la cadena de efectos del perfil activo |
+| `etiquetas.py` | Etiquetas dentro del texto (`[voz:…]`, `[pausa:…]`, `[sonido:…]`, `[efecto:…]…[/efecto]`) y montaje continuo del audio |
+| `limpiar_texto.py` | Limpia el texto de chat antes de leerlo (enlaces, formato, emojis) sin tocar las etiquetas |
+| `emoji_datos.py` | Nombres CLDR de los emojis para leerlos en voz alta |
+| `pronunciacion.py` | Diccionario de pronunciación aplicado antes de sintetizar |
+| `cola.py` / `panel_cola.py` / `medidor.py` | Cola, historial y progreso (sin interfaz), su panel lateral y el medidor de nivel |
+| `frases.py` | Frases rápidas por categorías (Ctrl+1…9) |
+| `soundboard.py` | Soundboard: audios propios por el micrófono virtual |
+| `biblioteca.py` | Vista de la Biblioteca de audios |
+| `packs.py` / `pack_ui.py` | Paquetes `.mvpack` para compartir perfiles, efectos, frases y sonidos (ZIP validado y acotado) |
+| `avatar.py` | Ventana de avatar PNGTuber que abre la boca con el nivel del audio |
+| `pulsar_hablar.py` | Pulsar para hablar automático (pynput, solo si se activa) |
+| `instancia.py` / `atajo.py` / `decir_rapido.py` | Instancia única, órdenes `--decir`, `--callar`, `--frase`, `--perfil` y la cajita «Decir» siempre encima |
+| `setup_wizard.py` | Asistente de primer uso y prueba del micrófono virtual por señal |
+| `vb_cable_guide.py` | Guía para instalar y detectar VB-CABLE en Windows |
+| `actualizaciones.py` | Aviso de versión nueva consultando las releases de GitHub |
 | `tests/` | `test_safety.py` (pytest), `smoke_test.py` (motor), `gui_smoke.py` (ventana real en Xvfb) |
 
 ## Decisiones (2026-10-29)

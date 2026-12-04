@@ -30,6 +30,8 @@ Escribe en la ventana, pulsa **Hablar** y tu público te oye con la voz que eleg
 | **Biblioteca de audios** | **Tema retro** (uno de 10) |
 | ![Biblioteca](docs/capturas/es/biblioteca.png) | ![Tema retro](docs/capturas/es/tema_retro.png) |
 
+<p align="center"><img src="docs/capturas/es/voice_lab.png" width="520" alt="Laboratorio de voz"><br><em>Laboratorio de voz: cadena de efectos del perfil</em></p>
+
 <p align="center"><img src="docs/capturas/es/ajustes.png" width="520" alt="Ajustes → Atajos"><br><em>Ajustes → Atajos, con el atajo global para hablar</em></p>
 
 La interfaz está en **inglés por defecto**. Para cambiarla a español ve a **Settings → General → Language / Idioma**, elige *Español* y reinicia la app.
@@ -48,6 +50,19 @@ La interfaz está en **inglés por defecto**. Para cambiarla a español ve a **S
 - **Biblioteca de audios:** con *Guardado automático* activado, cada texto hablado se guarda con su texto y su voz; busca, reproduce, abre la carpeta o borra. Los archivos creados por la app (`voz_*`) de más de 30 días se borran automáticamente; cualquier otro archivo de la carpeta nunca se toca.
 - **10 temas** (Discord por defecto, minimal, cyberpunk, cálido, datos, anime, manga, glass, retro, brutalista), con variantes clara/oscura donde existen.
 - **Instancia única:** abrirla de nuevo trae al frente la ventana abierta en vez de iniciar una segunda copia.
+
+### Novedades: voces, Voice lab y más
+
+- **Cientos de voces:** todas las voces de Microsoft Edge en todos los idiomas, en un **selector de voces** con idioma, buscador, escucha previa y favoritas (usable solo con teclado). En Windows, también las **voces del sistema**.
+- **Voces sin internet (Piper):** en Ajustes eliges una voz Piper, se descarga verificada (SHA-256) y desde entonces habla sin conexión. Si no hay internet, MultiVoice cae a una voz local en vez de quedarse callado.
+- **Voice lab:** encadena efectos sobre tu voz y guárdalos en el perfil. 27 efectos en cinco grupos: tono y ritmo (tono, velocidad, vibrato, trémolo), robots (robot, alien, 8 bits, distorsión, radio militar), personajes (demonio, ardilla, gigante, fantasma, susurro, coro), lugares (eco, cueva, sala, catedral, baño, bajo el agua, exterior) y aparatos (teléfono, radio vieja, megáfono, walkie-talkie, estadio).
+- **Etiquetas dentro del texto:** cambia de voz (desde la etiqueta en adelante), haz pausas, mete sonidos o aplica un efecto a un trozo, todo en un solo mensaje:
+  `Hola [pausa:1] [voz:Robot]ahora soy un robot [sonido:aplausos] [efecto:eco]¿me oyes?[/efecto]`
+- **Paquetes `.mvpack`:** exporta e importa perfiles, efectos, frases y sonidos para compartirlos.
+- **Avatar PNGtuber:** una ventana con tu imagen que abre la boca cuando hablas, para OBS o directos.
+- **Órdenes para Stream Deck y atajos:** `multivoice --decir "texto"`, `--callar`, `--frase N` y `--perfil "Nombre"`; Ctrl+Mayús+1…9 cambian de perfil.
+- **Pulsar para hablar automático,** **mezcla de tu micrófono real** con la voz, **limpieza del texto** antes de leerlo (enlaces, formato, emojis), **volumen igualado** entre motores y botón **Callar** global.
+- **Asistente de primer uso** con prueba del micrófono, **guía de VB-CABLE** en Windows y **aviso de versión nueva**.
 
 ## Instalación
 
