@@ -102,7 +102,7 @@ con `t()` y su entrada en `_ES`, y todo funciona igual en Linux y Windows.
 - [x] Pulsar para hablar automático
   criterio: Ajustes → Audio «Push-to-talk key»: si se configura una tecla (captura con «Press a key…»), MultiVoice la mantiene pulsada mientras suena cada audio (con un margen configurable de 150 ms antes y después) y la suelta al terminar, al pulsar Callar o si algo falla (nunca se queda pulsada); en Windows y en Linux con X11 funciona (pynput); en Linux con Wayland la opción aparece desactivada con la explicación de que el sistema no lo permite y la recomendación de usar detección de voz en la app de llamadas; tests con un teclado simulado: pulsa al empezar, suelta al terminar, suelta tras error y tras Callar, cola de varios audios seguidos sin soltar entre medias Lo no especificado NO es motivo de rechazo.
 
-- [ ] Mezclar el micrófono real con la voz
+- [x] Mezclar el micrófono real con la voz
   criterio: Ajustes → Audio «Include my real microphone» con selector de micrófono y volumen propio: en Linux se crea un loopback de PipeWire/PulseAudio del micrófono elegido al 🎤 (se quita al desactivarlo y al cerrar la app, igual que el 🎤); en Windows se explica cómo hacerlo con la escucha de VB-CABLE y se detecta si está activo; desactivado por defecto; tests del comando pactl generado, de la limpieza al cerrar y de que un fallo no rompe el 🎤 Lo no especificado NO es motivo de rechazo.
 
 - [ ] Limpiar el texto antes de leerlo
