@@ -10,6 +10,25 @@ from idioma import t
 
 
 class PackMixin:
+    def open_packs_menu(self):
+        """Small menu under the «Packs» button: export or import."""
+        menu = tk.Menu(self.root, tearoff=0,
+                       bg=self._col("--surface"), fg=self._col("--text"),
+                       activebackground=self._col("--accent"),
+                       activeforeground=self._col("--accent-text"),
+                       font=(self.native_font.cget("family"), self._px("--fs-md", 13)),
+                       relief="flat", borderwidth=1)
+        menu.add_command(label=t("Export pack…"), command=self.export_pack_dialog)
+        menu.add_command(label=t("Import pack…"), command=self.import_pack_dialog)
+        boton = self.btn_packs
+        x, y = boton.winfo_rootx(), boton.winfo_rooty() + boton.winfo_height()
+        try:
+            menu.tk_popup(x, y, 0)  # entry 0 active: arrows and Enter work at once
+        finally:
+            menu.grab_release()
+        self.packs_menu = menu
+        return menu
+
     def export_pack_dialog(self):
         win = ctk.CTkToplevel(self.root)
         win.title(t("Export pack"))

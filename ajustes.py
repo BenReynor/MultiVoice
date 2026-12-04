@@ -272,7 +272,7 @@ class AjustesMixin:
         self._s_slider(p, t("Tabs"), "max_tabs", 1, 10, default=5)
         self._s_etiqueta(p, t("Library folder"))
         ctk.CTkLabel(p, text=self._get_library_dir(), anchor="w",
-                     font=ctk.CTkFont(family=pu.TEXT_FONT, size=12),
+                     font=ctk.CTkFont(family=pu.MONO_FONT, size=12),
                      text_color=self._col("--text")).pack(fill="x", padx=24)
         self._s_etiqueta(p, t("The theme is chosen in the main window."),
                          ayuda=True)
@@ -619,7 +619,7 @@ class AjustesMixin:
                      "shortcuts) and it will open an always-on-top box where "
                      "you type and Enter says it."), ayuda=True)
         ctk.CTkLabel(p, text=atajo.comando_decir(), anchor="w",
-                     font=ctk.CTkFont(family=pu.TEXT_FONT, size=12),
+                     font=ctk.CTkFont(family=pu.MONO_FONT, size=12),
                      text_color=self._col("--text")).pack(fill="x", padx=24)
         if not atajo.es_gnome():
             return
@@ -676,7 +676,7 @@ class AjustesMixin:
         self._s_etiqueta(p, t("Assign multivoice --callar to a system shortcut to "
                               "stop playback and clear the queue."), ayuda=True)
         ctk.CTkLabel(p, text=atajo.comando_callar(), anchor="w",
-                     font=ctk.CTkFont(family=pu.TEXT_FONT, size=12),
+                     font=ctk.CTkFont(family=pu.MONO_FONT, size=12),
                      text_color=self._col("--text")).pack(fill="x", padx=24)
         if atajo.es_gnome():
             fila = ctk.CTkFrame(p, fg_color="transparent")

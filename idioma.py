@@ -578,6 +578,11 @@ def idioma():
 
 _ES.update({
     "Export pack": "Exportar paquete",
+    "📦 Packs": "📦 Paquetes",
+    "Export or import a pack": "Exportar o importar un paquete",
+    "Export pack…": "Exportar paquete…",
+    "Import pack…": "Importar paquete…",
+    "Speak the current tab (Ctrl+Enter)": "Hablar la pestaña actual (Ctrl+Enter)",
     "Import pack": "Importar paquete",
     "Choose profiles to include": "Elige los perfiles que incluir",
     "Include soundboard sounds": "Incluir sonidos de la mesa de sonido",

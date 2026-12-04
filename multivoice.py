@@ -758,14 +758,15 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
             self.top, values=[e[0] for e in self.theme_entries], width=115, height=h,
             corner_radius=r, font=self.font(), dropdown_font=self.font(),
             command=self._on_theme_selected)
-        export_pack = self._btn(self.top, t("Export pack"), self.export_pack_dialog)
-        import_pack = self._btn(self.top, t("Import pack"), self.import_pack_dialog)
+        # Exporting and importing packs is rare: one «Packs» menu instead of two
+        # buttons competing with Settings in the header.
+        self.btn_packs = self._btn(self.top, t("📦 Packs"), lambda: self.open_packs_menu(),
+                                   tooltip=t("Export or import a pack"))
         self.btn_settings = self._btn(self.top, t("⚙ Settings"), self.open_settings)
         self.btn_settings.configure(width=95)
         self.btn_settings.pack(side="right", padx=(6, 16), pady=6)
-        for button in (import_pack, export_pack):
-            button.configure(width=110)
-            button.pack(side="right", padx=3)
+        self.btn_packs.configure(width=100)
+        self.btn_packs.pack(side="right", padx=3)
         self.theme_menu.pack(side="right", pady=6)
         self.lbl_theme.pack(side="right", padx=(0, 8))
         self._reg(self.top, lambda w: w.configure(fg_color=self._col("--surface")))
@@ -889,7 +890,8 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
         actions = ctk.CTkFrame(self.bottom, fg_color="transparent")
         actions.pack(fill="x", pady=(8, 0))
         self.btn_speak = self._btn(actions, t("🔊 Speak"), self.speak_current,
-                                   accent=True, height=h + 16, big=True)
+                                   accent=True, height=h + 16, big=True,
+                                   tooltip=t("Speak the current tab (Ctrl+Enter)"))
         self.btn_speak.pack(side="left", fill="x", expand=True)
         self.btn_stop = self._btn(actions, t("⏹ Stop"),
                                   lambda: self.worker.stop(), height=h + 16)
@@ -1089,7 +1091,7 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
     def _on_slider(self, key, value):
         v = int(round(float(value)))
         self.slider_labels[key].configure(
-            text=f"{v:+d}dB" if key == "volume" else f"{v:+d}")
+            text=f"{v:+d} dB" if key == "volume" else f"{v:+d}")
         self.cfg[key] = v
         self._save_soon()
 
@@ -1334,7 +1336,7 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
         name = t("Voice {n}", n=self.tab_counter)
         tab = self.tabview.add(name)
         text = ctk.CTkTextbox(tab, wrap="word", border_width=1,
-                              font=ctk.CTkFont(family=pu.TEXT_FONT, size=14),
+                              font=ctk.CTkFont(family=pu.TEXT_FONT, size=15),
                               undo=True)
         text.pack(fill="both", expand=True, padx=4, pady=4)
         text._textbox.tag_configure("inline_tag", foreground=self._col("--accent"))

@@ -38,7 +38,10 @@ def default_library_dir(platform=None, home=None):
 
 
 UI_FONT = "Segoe UI" if IS_WIN else "Ubuntu"
-TEXT_FONT = "Arial"
+# The editor uses the interface font (it was Arial and looked out of place);
+# paths and commands use a monospace font so they read as something to copy.
+TEXT_FONT = UI_FONT
+MONO_FONT = "Consolas" if IS_WIN else "DejaVu Sans Mono"
 
 # Tk key modifier and the label shown in the shortcuts list
 MOD = "Control"
