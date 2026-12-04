@@ -14,6 +14,26 @@ _idioma = POR_DEFECTO
 
 # inglés → español
 _ES = {
+    "Microphone unavailable": "Micrófono no disponible",
+    "Include my real microphone": "Incluir mi micrófono real",
+    "Microphone": "Micrófono",
+    "Microphone volume": "Volumen del micrófono",
+    "No microphones found": "No se encontraron micrófonos",
+    "Could not include the real microphone. Check the device and audio server.": (
+        "No se pudo incluir el micrófono real. Comprueba el dispositivo y el servidor de audio."),
+    "Microphone mixing is unavailable on this system.": "La mezcla del micrófono no está disponible en este sistema.",
+    ("In Windows Sound settings, open your microphone properties, select Listen, "
+     "enable Listen to this device and choose CABLE Input. Adjust its level in "
+     "Windows. Disable listening there to stop mixing."): (
+        "En Sonido de Windows, abre las propiedades del micrófono, selecciona Escuchar, "
+        "activa Escuchar este dispositivo y elige CABLE Input. Ajusta su nivel en Windows. "
+        "Desactiva Escuchar para detener la mezcla."),
+    "VB-CABLE listening is active": "La escucha hacia VB-CABLE está activa",
+    "VB-CABLE listening is not active": "La escucha hacia VB-CABLE no está activa",
+    "Could not detect VB-CABLE listening": "No se pudo detectar la escucha hacia VB-CABLE",
+    "Refresh status": "Actualizar estado",
+
+
     "Push-to-talk key": "Tecla para pulsar y hablar",
     "Press a key…": "Pulsa una tecla…",
     "Push-to-talk margin": "Margen de pulsar y hablar",

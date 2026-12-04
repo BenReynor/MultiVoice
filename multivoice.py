@@ -48,6 +48,7 @@ from idioma import t
 from selector_voz import SelectorVozMixin, VoiceButton
 from piper_ui import PiperMixin
 from virtualmic import setup_virtual_mic, teardown_virtual_mic
+import virtualmic
 
 CONFIG_DIR = pu.config_dir()
 CONFIG_PATH = os.path.join(CONFIG_DIR, "config.json")
@@ -80,6 +81,9 @@ DEFAULT_CONFIG = {
     "atajo_global": atajo.ATAJO_POR_DEFECTO,
     "atajo_callar": atajo.ATAJO_CALLAR_POR_DEFECTO,
     "normalize_audio": True,
+    "include_real_mic": False,
+    "real_mic_source": "",
+    "real_mic_volume": 100,
     "ptt_key": "",
     "ptt_margin_ms": 150,
     "interpret_tags": True,
@@ -380,6 +384,10 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
 
         avance(t("Creating the virtual microphone…"), 0.25)
         self.mic_ids = setup_virtual_mic()
+        self.real_mic_id = None
+        self.real_mic_error = False
+        if sys.platform.startswith("linux") and self.cfg.get("include_real_mic"):
+            self._apply_real_mic()
 
         self.worker = SpeechWorker(
             lambda msg: self.root.after(0, self.set_status, msg),
@@ -1213,6 +1221,21 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
             return "break"
         return None
 
+    def _apply_real_mic(self):
+        if self.real_mic_id is not None:
+            teardown_virtual_mic([self.real_mic_id])
+            self.real_mic_id = None
+        self.real_mic_error = False
+        if not self.cfg.get("include_real_mic"):
+            return
+        try:
+            if len(self.mic_ids) < 2:
+                raise RuntimeError("Virtual microphone unavailable")
+            self.real_mic_id = virtualmic.setup_real_mic(
+                self.cfg.get("real_mic_source", ""), self.cfg.get("real_mic_volume", 100))
+        except (OSError, ValueError, RuntimeError):
+            self.real_mic_error = True
+
     def on_close(self):
         self._stop_cola_timer()
         if self._update_poll_job is not None:
@@ -1221,6 +1244,9 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
         self.worker.stop()
         self.worker.running = False
         self.worker.q.put(None)
+        if self.real_mic_id is not None:
+            teardown_virtual_mic([self.real_mic_id])
+            self.real_mic_id = None
         teardown_virtual_mic(self.mic_ids)
         if self.servidor is not None:
             self.servidor.cerrar()

@@ -14,6 +14,7 @@ import atajo
 import idioma
 import piper_local
 import pulsar_hablar
+import virtualmic
 import platform_utils as pu
 from idioma import t
 
@@ -160,7 +161,9 @@ class AjustesMixin:
             self._sections[nombre] = fr
         self._build_piper_settings(self._sections["Voices"])
         self._build_general(self._sections["General"])
-        self._build_audio(self._sections["Audio"])
+        self.audio_settings = ctk.CTkScrollableFrame(self._sections["Audio"], fg_color="transparent")
+        self.audio_settings.pack(fill="both", expand=True)
+        self._build_audio(self.audio_settings)
         self._build_robot(self._sections["Sonido robot"])
         self._build_atajos(self._sections["Atajos"])
         self._build_other_apps(self._sections["Use in other apps"])
@@ -220,6 +223,11 @@ class AjustesMixin:
             v = int(round(float(v)))
             val.configure(text=f"{v}{unit}")
             self.cfg[key] = v
+            if key == "real_mic_volume" and self.real_mic_id is not None:
+                try:
+                    virtualmic.set_real_mic_volume(self.real_mic_id, v)
+                except (OSError, RuntimeError, ValueError):
+                    self._apply_real_mic()
             if key == "robot_metal":
                 self.metal_slider.set(v)
                 self._on_metal(v)
@@ -296,9 +304,79 @@ class AjustesMixin:
         self._s_check(p, t("Normalize volume"), self.normalize_var, "normalize_audio")
         self._build_push_to_talk(p)
         self._build_offline_fallback(p)
+        self._build_real_mic(p)
         self._s_etiqueta(p, t("Library"))
         self._s_check(p, t("Save every spoken audio"), self.auto_save_var,
                       "auto_save")
+
+    def _build_real_mic(self, p):
+        frame = ctk.CTkFrame(p, fg_color="transparent")
+        frame.pack(fill="x")
+        p = frame
+        self._s_etiqueta(p, t("Include my real microphone"))
+        if sys.platform.startswith("win"):
+            self._s_etiqueta(p, t("In Windows Sound settings, open your microphone properties, select Listen, "
+                                  "enable Listen to this device and choose CABLE Input. Adjust its level in "
+                                  "Windows. Disable listening there to stop mixing."), ayuda=True)
+            status = ctk.CTkLabel(p, text="", anchor="w", font=self.font(),
+                                  text_color=self._col("--text-2"))
+            status.pack(fill="x", padx=24)
+
+            def refresh():
+                state = virtualmic.windows_listen_status()
+                status.configure(text=(t("VB-CABLE listening is active") if state is True else
+                                       t("Microphone unavailable") if state == "unavailable" else
+                                       t("VB-CABLE listening is not active") if state is False else
+                                       t("Could not detect VB-CABLE listening")))
+
+            button = ctk.CTkButton(p, text=t("Refresh status"), command=refresh)
+            self._paint_button(button, False)
+            button.pack(anchor="w", padx=24, pady=4)
+            refresh()
+            return
+        if not sys.platform.startswith("linux"):
+            self._s_etiqueta(p, t("Microphone mixing is unavailable on this system."), ayuda=True)
+            return
+        sources = virtualmic.list_real_microphones()
+        selected = self.cfg.get("real_mic_source", "")
+        if selected and selected not in sources:
+            sources.append(selected)
+        if not selected and sources:
+            selected = sources[0]
+            self.cfg["real_mic_source"] = selected
+        variable = tk.BooleanVar(value=self.cfg.get("include_real_mic", False))
+        status = ctk.CTkLabel(p, text="", anchor="w", font=self.font(),
+                              text_color=self._col("--text-2"))
+
+        def apply():
+            self._apply_real_mic()
+            status.configure(text=t("Could not include the real microphone. Check the device and audio server.")
+                             if self.real_mic_error else "")
+            self._save_soon()
+
+        def toggle():
+            self.cfg["include_real_mic"] = variable.get()
+            apply()
+
+        check = ctk.CTkCheckBox(p, text=t("Include my real microphone"),
+                                variable=variable, command=toggle, font=self.font())
+        self._paint_check(check)
+        check.pack(anchor="w", padx=24, pady=4)
+        self._s_etiqueta(p, t("Microphone"))
+
+        def select(source):
+            self.cfg["real_mic_source"] = source
+            apply()
+
+        menu = ctk.CTkOptionMenu(p, values=sources or [t("No microphones found")],
+                                 command=select, font=self.font())
+        self._paint_menu(menu)
+        menu.set(selected or t("No microphones found"))
+        menu.pack(anchor="w", padx=24, pady=4)
+        self._s_slider(p, t("Microphone volume"), "real_mic_volume", 0, 100, "%", 100)
+        status.pack(fill="x", padx=24)
+        if self.real_mic_error:
+            status.configure(text=t("Could not include the real microphone. Check the device and audio server."))
 
     def _build_push_to_talk(self, p):
         self._s_etiqueta(p, t("Push-to-talk key"))

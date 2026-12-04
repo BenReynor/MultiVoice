@@ -48,6 +48,7 @@ def fake_check_latest():
 
 
 mv.actualizaciones.check_latest = fake_check_latest
+mv.virtualmic.list_real_microphones = lambda: []
 mv.setup_virtual_mic = lambda: []          # no tocar el servidor de audio
 mv.teardown_virtual_mic = lambda ids: None
 piper_local.data_dir = lambda: Path(tmp) / "piper"
@@ -290,7 +291,7 @@ update_check.toggle()
 app._flush_config()
 assert not mv.load_config()["check_updates"]
 fallback_label = f"Piper — {piper_voice.stem}"
-fallback_menu, = [widget for widget in app._sections["Audio"].winfo_children()
+fallback_menu, = [widget for widget in app.audio_settings.winfo_children()
                   if isinstance(widget, ctk.CTkOptionMenu)]
 assert fallback_label in fallback_menu.cget("values")
 assert fallback_menu.get() == t("Robot")
@@ -325,7 +326,7 @@ assert app.settings_section == "Atajos"
 win.destroy()
 root.update()
 app.open_settings("Audio")
-fallback_menu, = [widget for widget in app._sections["Audio"].winfo_children()
+fallback_menu, = [widget for widget in app.audio_settings.winfo_children()
                   if isinstance(widget, ctk.CTkOptionMenu)]
 assert fallback_menu.get() == fallback_label
 app.settings_win.destroy()
