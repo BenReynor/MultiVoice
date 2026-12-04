@@ -90,8 +90,14 @@ class ColaMixin:
         return lista
 
     def _paint_barra(self, w):
-        w.configure(fg_color=self._col("--border-strong"),
-                    progress_color=self._col("--accent"))
+        w.configure(fg_color=self._col("--border-strong"))
+        self._barra(w, w.get())
+
+    def _barra(self, w, valor):
+        """Set a bar; at 0 it is empty (customtkinter drew a round accent dot)."""
+        w.set(valor)
+        w.configure(progress_color=self._col("--accent") if valor > 0.005
+                    else self._col("--border-strong"))
 
     # ---------- Refresco ----------
     def _refresh_cola(self, forzar=False):
@@ -102,7 +108,7 @@ class ColaMixin:
         if sonando is None:
             self.now_text.configure(text=t("Nothing is playing"))
             self.now_voice.configure(text="")
-            self.now_bar.set(0)
+            self._barra(self.now_bar, 0)
         else:
             self.now_text.configure(
                 text=recortar(sonando.texto, CARACTERES_AHORA))
@@ -161,15 +167,15 @@ class ColaMixin:
         sonando = cola.instantanea()[0]
         if sonando is None:
             self._nivel_visible = 0.0
-            self.now_bar.set(0)
+            self._barra(self.now_bar, 0)
         else:
-            self.now_bar.set(cola.progreso())
+            self._barra(self.now_bar, cola.progreso())
             # sube de golpe y baja poco a poco, como un vúmetro
             self._nivel_visible = max(cola.nivel(), self._nivel_visible * 0.8)
         avatar = getattr(self, "avatar", None)
         if avatar and avatar.win.winfo_exists():
             avatar.tick(self._nivel_visible)
-        self.level_bar.set(self._nivel_visible)
+        self._barra(self.level_bar, self._nivel_visible)
         n = self._nivel_visible
         self.level_bar.configure(progress_color=self._col(
             "--danger" if n > 0.9 else "--warning" if n > 0.75 else "--success"))

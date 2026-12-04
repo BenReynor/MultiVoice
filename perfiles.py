@@ -145,8 +145,12 @@ class PerfilesMixin:
         self._reg(self.lbl_profile,
                   lambda w: w.configure(text_color=self._col("--text")))
         self._reg(self.profile_menu, self._paint_menu)
-        tools = ctk.CTkFrame(parent.master, fg_color="transparent")
-        tools.pack(fill="x", padx=14, pady=(0, 8))
+        # Voice lab and Avatar at the right of the Engine row, which has room
+        # even with a large text size: a row of their own made the voice panel
+        # taller and left little room for the editor.
+        inner = self.engine_menu.master
+        tools = ctk.CTkFrame(inner, fg_color="transparent")
+        tools.grid(row=0, column=1, columnspan=2, sticky="e", pady=(0, 6))
         self.voice_lab_button = self._btn(tools, t("Voice lab"), self.open_voice_lab)
         self.voice_lab_button.pack(side="left", padx=(6, 0))
         self.avatar_button = self._btn(tools, t("Avatar"), self.open_avatar)
