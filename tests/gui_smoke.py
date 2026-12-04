@@ -10,6 +10,11 @@ import tkinter as tk
 from pathlib import Path
 
 IDIOMA = os.environ.get("MV_SMOKE_LANG")
+if IDIOMA is not None:
+    # If something blocks (a dialog waiting for a click), print where after a
+    # few minutes and fail instead of hanging the CI for hours.
+    import faulthandler
+    faulthandler.dump_traceback_later(int(os.environ.get("MV_SMOKE_TIMEOUT", "300")), exit=True)
 if IDIOMA is None:
     # Sin idioma indicado: repite el smoke completo en inglés y en español
     # (en procesos aparte, cada uno con su propio idioma y configuración).
