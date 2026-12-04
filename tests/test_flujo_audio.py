@@ -128,3 +128,16 @@ def test_pregeneracion_calienta_la_misma_cache(monkeypatch, tmp_path):
     finally:
         worker.running = False
         worker.q.put(None)
+
+
+def test_frases_respeta_abreviaturas_comunes():
+    assert flujo_audio.frases("Vivo en EE. UU. desde 2020. Me gusta.") == [
+        "Vivo en EE. UU. desde 2020.", "Me gusta."]
+    assert flujo_audio.frases("Mira la pág. 12 y el núm. 3. Fin.") == [
+        "Mira la pág. 12 y el núm. 3.", "Fin."]
+    assert flujo_audio.frases("Llega a las 5 p. m. hoy. Vale.") == [
+        "Llega a las 5 p. m. hoy.", "Vale."]
+    assert flujo_audio.frases("Tel. 555 1234, aprox. a las 3. Gracias.") == [
+        "Tel. 555 1234, aprox. a las 3.", "Gracias."]
+    assert flujo_audio.frases("See e.g. this. I said no. Done.") == [
+        "See e.g. this.", "I said no.", "Done."]

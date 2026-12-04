@@ -3,8 +3,17 @@ import queue
 import re
 import threading
 
-_ABBREVIATIONS = {'sr', 'sra', 'srta', 'dr', 'dra', 'prof', 'profa', 'etc', 'p.ej', 'ej',
-                  'mr', 'mrs', 'ms', 'drs', 'ud', 'uds', 'vs', 'art'}
+_ABBREVIATIONS = {
+    # Spanish
+    'sr', 'sra', 'sres', 'srta', 'dr', 'dra', 'drs', 'prof', 'profa', 'lic', 'ing', 'arq',
+    'ud', 'uds', 'vd', 'vds', 'd', 'dña', 'sto', 'sta', 'etc', 'ej', 'p.ej', 'pág', 'págs',
+    'pag', 'pags', 'núm', 'num', 'nro', 'n', 'nº', 'tel', 'telf', 'av', 'avda', 'c', 'apdo',
+    'aprox', 'art', 'arts', 'cap', 'caps', 'vol', 'vols', 'fig', 'figs', 'ed', 'edit', 'cía',
+    'admón', 'depto', 'dpto', 'izq', 'izda', 'dcha', 'dcho', 'máx', 'mín', 'ee', 'uu', 'cc',
+    'a.m', 'p.m', 'a.c', 'd.c', 'aa', 'vv',
+    # English
+    'mr', 'mrs', 'ms', 'st', 'jr', 'vs', 'e.g', 'i.e', 'approx', 'dept',
+    'inc', 'ltd', 'co', 'corp', 'u.s', 'u.k', 'p'}
 
 
 def frases(texto):
@@ -17,7 +26,10 @@ def frases(texto):
         word = re.search(r'([\w.]+)\.$', before)
         if match.group().startswith('.') and word:
             name = word.group(1).casefold()
-            if name in _ABBREVIATIONS or (len(name) == 1 and name.isalpha()):
+            # Known abbreviations, single letters (initials) and dotted forms
+            # such as «p.ej.» or «e.g.» do not end a sentence.
+            if (name in _ABBREVIATIONS or (len(name) == 1 and name.isalpha())
+                    or re.fullmatch(r'[^\W\d_]+(?:\.[^\W\d_]+)+', name)):
                 continue
         part = texto[start:end].strip()
         if part:
