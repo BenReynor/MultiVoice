@@ -241,6 +241,13 @@ def check_tab_visibility(win, start, steps=100):
 
 def check_menu_keyboard(menu):
     dropdown = menu._dropdown_menu
+    if sys.platform == "win32":
+        # On Windows a posted Tk menu runs a native modal loop until someone
+        # picks or dismisses it, so it cannot be driven from this thread:
+        # check that Enter/Space/arrows are bound instead of opening it.
+        for key in ("<Key-Return>", "<Key-space>", "<Key-Up>", "<Key-Down>"):
+            assert key in tk.Misc.bind(menu), (str(menu), key)
+        return
     # Keyboard only: move the (idle) pointer away so a dropdown that opens
     # under it does not activate the entry it happens to be on.
     root.event_generate("<Motion>", warp=True, x=0, y=0)
