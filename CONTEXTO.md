@@ -6,9 +6,12 @@ App de escritorio en Python para **convertir texto en voz y hablar por un
 micrófono virtual** en Discord y otras apps. Se escribe en la ventana, se pulsa
 Hablar y la gente escucha la voz elegida.
 
-- Motores: Microsoft Edge (voces neuronales, 14 en español, con internet),
-  Google TTS (gTTS, con internet) y el **sonido robot** local (espeak-ng +
-  ffmpeg: velocidad, tono, volumen y «metal»).
+- Motores: Microsoft Edge (todas sus voces neuronales en todos los idiomas,
+  con internet), Google TTS (gTTS, con internet), **Piper** (voces neuronales
+  descargadas, sin internet), las **voces de Windows** (solo en Windows) y el
+  **sonido robot** local (espeak-ng + ffmpeg). Sin internet se cae a una voz
+  local. Encima de cualquier motor va la cadena de efectos del perfil
+  (`efectos.py`, Voice lab) y el volumen igualado (loudnorm).
 - Micrófono virtual: en Linux un sink/source de PipeWire creado con `pactl`
   (`virtualmic.py`); en Windows el cable VB-CABLE si está instalado
   (`tts_engine.find_virtual_output`), si no, los altavoces.
@@ -22,7 +25,7 @@ Hablar y la gente escucha la voz elegida.
 | Archivo | Qué hace |
 |---|---|
 | `multivoice.py` | Interfaz (clase `TTSApp`), configuración (`config.json`), hilo de reproducción con cola |
-| `tts_engine.py` | Síntesis (edge/gtts/robot), conversión con ffmpeg, reproducción y búsqueda del dispositivo virtual |
+| `tts_engine.py` | Síntesis (edge/gtts/piper/windows/robot), conversión con ffmpeg, reproducción y búsqueda del dispositivo virtual |
 | `virtualmic.py` | Crear y quitar el micrófono virtual en Linux |
 | `library.py` | Limpieza de la biblioteca (solo archivos `voz_*` de más de 30 días) |
 | `platform_utils.py` | Rutas de configuración y biblioteca por sistema, fuentes, tecla modificadora |
@@ -51,7 +54,7 @@ Hablar y la gente escucha la voz elegida.
 | `setup_wizard.py` | Asistente de primer uso y prueba del micrófono virtual por señal |
 | `vb_cable_guide.py` | Guía para instalar y detectar VB-CABLE en Windows |
 | `actualizaciones.py` | Aviso de versión nueva consultando las releases de GitHub |
-| `tests/` | `test_safety.py` (pytest), `smoke_test.py` (motor), `gui_smoke.py` (ventana real en Xvfb) |
+| `tests/` | `test_*.py` (pytest, uno por módulo), `smoke_test.py` (motor), `gui_smoke.py` (ventana real en Xvfb) |
 
 ## Decisiones (2026-10-29)
 
@@ -76,8 +79,9 @@ Hablar y la gente escucha la voz elegida.
 - Entorno: `.venv` creado con **uv** (ya está en el PATH del loop). El agente
   no puede instalar paquetes: las dependencias ya están instaladas
   (customtkinter, edge-tts, gTTS, imageio-ffmpeg, pytest, ruff). `pynput` está en
-  requirements.txt **solo para Windows** (atajo global): impórtalo de forma
-  perezosa dentro de la rama de Windows y que los tests no lo necesiten.
+  requirements.txt para Windows y Linux (atajo global en Windows, pulsar para
+  hablar): impórtalo de forma perezosa (`pulsar_hablar.py`) y que los tests no
+  lo necesiten.
 - **Nunca** llamar de verdad a `setup_virtual_mic`/`pactl` ni reproducir audio en
   los tests: usar los dobles que ya usa `tests/gui_smoke.py`.
 - **Nunca** escribir en la configuración ni en la biblioteca reales del usuario
