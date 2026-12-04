@@ -92,3 +92,8 @@ Añade las tuyas con el botón "+ Nueva lección" de la pestaña Memoria, o a ma
 - Síntoma: El agente no cumplió el criterio tras 2 intentos.
 - Causa: gate_fail en la iteración 4: [GATE] ✗ juez: criterio NO cumplido (Enter y Espacio no abren los filtros de idioma y motor del selector de voces.) [GATE] ⏱ 01_ruff_python.py: 0.0 s [GATE] ⏱ 02_pytest_python.py: 8.1 s [GATE] ⏱ 90_multivoice.py: 84.0 s [GATE] juez: agente=codex (MODELO_JUEZ no aplica a codex) [GATE] ⏱ 98_criterio.py: 52.9 s
 - Prevención: Reformular la tarea en plan.md, dividirla en pasos más pequeños o revisar los criterios.
+
+## 2026-12-03 21:23 — Tarea bloqueada: AppImage para Linux
+- Síntoma: El agente no cumplió el criterio tras 2 intentos.
+- Causa: protegidos_alterados en la iteración 5: .github/workflows/build.yml
+- Prevención: Reformular la tarea en plan.md, dividirla en pasos más pequeños o revisar los criterios.
