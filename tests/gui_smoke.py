@@ -236,6 +236,10 @@ def check_tab_visibility(win, start, steps=100):
 
 def check_menu_keyboard(menu):
     dropdown = menu._dropdown_menu
+    # Keyboard only: move the (idle) pointer away so a dropdown that opens
+    # under it does not activate the entry it happens to be on.
+    root.event_generate("<Motion>", warp=True, x=0, y=0)
+    root.update()
     for key in ("<Return>", "<space>"):
         tk.Misc.focus_force(menu)
         root.update()
@@ -243,8 +247,12 @@ def check_menu_keyboard(menu):
         root.update()
         assert dropdown.winfo_viewable() and dropdown.index("active") is not None
         dropdown.event_generate("<Down>")
-        root.update()
-        assert dropdown.index("active") == 1
+        # A big window takes a moment to redraw: wait for the menu to react.
+        _limite = time.monotonic() + 3
+        while time.monotonic() < _limite and dropdown.index("active") != 1:
+            root.update()
+            time.sleep(0.02)
+        assert dropdown.index("active") == 1, (str(menu), dropdown.index("active"), key)
         dropdown.event_generate("<Escape>")
         root.update()
         assert not dropdown.winfo_viewable()

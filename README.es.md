@@ -47,7 +47,7 @@ La interfaz está en **inglés por defecto**. Para cambiarla a español ve a **S
 - **Escucharte:** el interruptor **Escucharme** también reproduce por tus altavoces lo que sale por el micrófono virtual.
 - **Atajo global para hablar desde cualquier app:** `multivoice --decir` abre una cajita siempre visible en la app en ejecución; escribe y pulsa Enter. Ver [Atajo global](#atajo-global).
 - **Varias pestañas de texto**, borrado automático opcional tras hablar y **guardado de audio** en MP3 o WAV.
-- **Biblioteca de audios:** con *Guardado automático* activado, cada texto hablado se guarda con su texto y su voz; busca, reproduce, abre la carpeta o borra. Los archivos creados por la app (`voz_*`) de más de 30 días se borran automáticamente; cualquier otro archivo de la carpeta nunca se toca.
+- **Biblioteca de audios:** con *Autoguardado* activado, cada texto hablado se guarda con su texto y su voz; busca, reproduce, abre la carpeta o borra. Los archivos creados por la app (`voz_*`) de más de 30 días se borran automáticamente; cualquier otro archivo de la carpeta nunca se toca.
 - **10 temas** (Discord por defecto, minimal, cyberpunk, cálido, datos, anime, manga, glass, retro, brutalista), con variantes clara/oscura donde existen.
 - **Instancia única:** abrirla de nuevo trae al frente la ventana abierta en vez de iniciar una segunda copia.
 

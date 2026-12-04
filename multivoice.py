@@ -736,7 +736,9 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
     # ---------- UI ----------
     def _build_ui(self):
         self.root.title("MultiVoice")
-        self.root.geometry("1120x760")
+        # Taller when the screen allows it, so the editor has room to write.
+        alto = max(760, min(900, self.root.winfo_screenheight() - 120))
+        self.root.geometry(f"1120x{alto}")
         # Con menos alto, los paneles de voz dejaban el cuadro de texto sin sitio.
         self.root.minsize(960, 720)
         r = self._px("--radius", 8)
@@ -862,12 +864,6 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
         # orden de colocación, así Hablar nunca se aplasta ni desaparece.
         self.bottom.pack(fill="x", padx=12, pady=(8, 4), side="bottom",
                          before=self.tabview)
-        opts = ctk.CTkFrame(self.bottom, fg_color="transparent")
-        opts.pack(fill="x")
-        self.btn_add = self._btn(opts, t("＋ New"), self.add_tab)
-        self.btn_add.pack(side="left", padx=(0, 6))
-        self.btn_del = self._btn(opts, t("✕ Close"), self.delete_current_tab)
-        self.btn_del.pack(side="left")
         self.tags_var = tk.BooleanVar(value=self.cfg.get("interpret_tags", True))
         self.normalize_var = tk.BooleanVar(value=self.cfg.get("normalize_audio", True))
         self.auto_clear_var = tk.BooleanVar(value=self.cfg.get("auto_clear", True))
@@ -876,15 +872,24 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
         self.listen_var = tk.BooleanVar(value=self.cfg.get("listen_self", False))
         # Las casillas van en su propia fila: junto a Nueva/Cerrar no cabían
         # y «Escucharme» quedaba fuera de la ventana.
+        # New/Close tab as icon buttons at the start of the options row: their
+        # own row took height from the editor. The tooltip names them.
         checks = ctk.CTkFrame(self.bottom, fg_color="transparent")
-        checks.pack(fill="x", pady=(6, 0))
-        for text, var in ((t("Clear after speaking"), self.auto_clear_var),
+        checks.pack(fill="x")
+        self.btn_add = self._btn(checks, "＋", self.add_tab, tooltip=t("New text tab (Ctrl+T)"))
+        self.btn_add.configure(width=h)
+        self.btn_add.pack(side="left", padx=(0, 4))
+        self.btn_del = self._btn(checks, "✕", self.delete_current_tab,
+                                 tooltip=t("Close this text tab (Ctrl+W)"))
+        self.btn_del.configure(width=h)
+        self.btn_del.pack(side="left", padx=(0, 14))
+        for text, var in ((t("Auto-clear"), self.auto_clear_var),
                           (t("Queue audio"), self.queue_var),
                           (t("Auto-save"), self.auto_save_var),
                           (t("Hear myself"), self.listen_var)):
             cb = ctk.CTkCheckBox(checks, text=text, variable=var, font=self.font(),
                                  command=self._persist_flags)
-            cb.pack(side="left", padx=(0, 12))
+            cb.pack(side="left", padx=(0, 10))
             self._reg(cb, self._paint_check)
 
         actions = ctk.CTkFrame(self.bottom, fg_color="transparent")
@@ -915,7 +920,9 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
         scale = self.voice_controls._get_widget_scaling()
         remaining = self.root.winfo_height() - sum(
             widget.winfo_height() for widget in (self.top, self.bottom, self.status))
-        available = max(100, remaining - 200 - round(35 * scale))
+        # The editor is what people came for: keep it at least ~250px (with
+        # its tabs) and let the voice controls scroll when there is no room.
+        available = max(100, remaining - 250 - round(35 * scale))
         height = round(min(available, self.voice_controls.winfo_reqheight()) / scale)
         if self.voice_controls.cget("height") != height:
             self.voice_controls.configure(height=height)
