@@ -97,3 +97,8 @@ Añade las tuyas con el botón "+ Nueva lección" de la pestaña Memoria, o a ma
 - Síntoma: El agente no cumplió el criterio tras 2 intentos.
 - Causa: protegidos_alterados en la iteración 5: .github/workflows/build.yml
 - Prevención: Reformular la tarea en plan.md, dividirla en pasos más pequeños o revisar los criterios.
+
+## 2026-12-03 21:31 — Tarea bloqueada: Documentación y capturas
+- Síntoma: El agente no cumplió el criterio tras 2 intentos.
+- Causa: gate_fail en la iteración 6: [GATE] ✗ juez: criterio NO cumplido (CONTEXTO.md sigue sin documentar los módulos nuevos, como voice_lab.py, etiquetas.py, packs.py, avatar.py y setup_wizard.py.) [GATE] ⏱ 01_ruff_python.py: 0.0 s [GATE] ⏱ 02_pytest_python.py: 8.3 s [GATE] ⏱ 90_multivoice.py: 68.3 s [GATE] juez: agente=codex (MODELO_JUEZ no aplica a codex) [GATE] ⏱ 98_criterio.py: 21.2 s
+- Prevención: Reformular la tarea en plan.md, dividirla en pasos más pequeños o revisar los criterios.

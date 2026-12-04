@@ -173,7 +173,7 @@ Verificación manual:
 - [B] AppImage para Linux
   criterio: el workflow de build genera además `MultiVoice-x86_64.AppImage` (con icono PNG y `.DirIcon`, lanzador y las dependencias incluidas como el binario actual) que crea el 🎤 igual; README (en y es) lo añade a la tabla de descargas con instrucciones (`chmod +x`); el zip se mantiene Lo no especificado NO es motivo de rechazo.
 
-- [ ] Documentación y capturas
+- [B] Documentación y capturas
   criterio: README.md y README.es.md describen las voces (cientos de voces, Piper sin internet, voces de Windows), el Voice lab con la lista de efectos, las etiquetas con un ejemplo, los paquetes, el avatar, las órdenes de línea de comandos y el asistente; las capturas de docs/capturas/en y docs/capturas/es se rehacen con la interfaz nueva y textos de ejemplo generales; CONTEXTO.md actualizado con los módulos nuevos Lo no especificado NO es motivo de rechazo.
 
 Verificación manual:
