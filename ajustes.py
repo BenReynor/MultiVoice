@@ -294,6 +294,18 @@ class AjustesMixin:
 
     def _build_audio(self, p):
         self._s_titulo(p, t("Audio"))
+        self._s_etiqueta(p, t("Text cleanup"))
+        self.cleanup_vars = {}
+        for key, label, default in (
+            ("clean_links", t("Replace links"), True),
+            ("clean_repetitions", t("Shorten repetitions"), True),
+            ("clean_formatting", t("Remove chat formatting and mentions"), True),
+            ("clean_spaces", t("Collapse whitespace"), True),
+            ("remove_emoji", t("Remove emojis instead of reading their names"), False),
+        ):
+            var = tk.BooleanVar(value=self.cfg.get(key, default))
+            self.cleanup_vars[key] = var
+            self._s_check(p, label, var, key)
         self._s_etiqueta(p, t("After speaking"))
         self._s_check(p, t("Clear the text after speaking"), self.auto_clear_var,
                       "auto_clear")

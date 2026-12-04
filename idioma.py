@@ -14,6 +14,12 @@ _idioma = POR_DEFECTO
 
 # inglés → español
 _ES = {
+    "Text cleanup": "Limpieza de texto",
+    "Replace links": "Sustituir enlaces",
+    "Shorten repetitions": "Acortar repeticiones",
+    "Remove chat formatting and mentions": "Quitar formato de chat y menciones",
+    "Collapse whitespace": "Reducir espacios repetidos",
+    "Remove emojis instead of reading their names": "Quitar emojis en vez de leer sus nombres",
     "Microphone unavailable": "Micrófono no disponible",
     "Include my real microphone": "Incluir mi micrófono real",
     "Microphone": "Micrófono",

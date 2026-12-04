@@ -40,6 +40,7 @@ import perfiles
 import frases
 from frases import FrasesMixin
 import pronunciacion
+import limpiar_texto
 from pronunciacion import PronunciacionMixin
 import soundboard
 from soundboard import SoundboardMixin
@@ -129,6 +130,25 @@ def save_config(cfg):
               file=sys.stderr)
 
 
+
+def preparar_texto(job, cfg):
+    """Clean and apply pronunciation without modifying inline commands."""
+    opts = job.get("opts", {})
+    language = job.get("voice_language") or opts.get("lang") or opts.get("voice") or cfg.get("language", "en")
+    if language.startswith("🤖"):
+        language = cfg.get("language", "en")
+    # Split with captured tags, so dictionary rules cannot match inside them.
+    parts = re.split("(" + limpiar_texto.TAG.pattern + ")", job["text"], flags=re.I)
+    for i, part in enumerate(parts):
+        if not limpiar_texto.TAG.fullmatch(part):
+            part = limpiar_texto._clean_part(part, cfg, language.lower())
+            if cfg.get("clean_spaces", True):
+                part = re.sub(r"\s+", " ", part)
+            parts[i] = pronunciacion.aplicar_cfg(part, cfg)
+    result = "".join(parts)
+    return result.strip() if cfg.get("clean_spaces", True) else result
+
+
 class SpeechWorker:
     """Cola de síntesis y reproducción, con posibilidad de detener."""
 
@@ -194,17 +214,19 @@ class SpeechWorker:
                     args = SimpleNamespace(**job["opts"])
                     args.normalize = self.fallback_config().get("normalize_audio", True)
                     cfg = self.fallback_config()
-                    segments, tag_warnings = (etiquetas.analizar(job["text"])
+                    tag_text = limpiar_texto.quitar_enlaces_markdown(job["text"], cfg)
+                    segments, tag_warnings = (etiquetas.analizar(tag_text)
                                                if cfg.get("interpret_tags", True) else ([], []))
-                    tagged = cfg.get("interpret_tags", True) and bool(etiquetas.PATRON.search(job["text"]))
-                    text = self.pronunciar(job["text"]) if not tagged else job["text"]
+                    tagged = cfg.get("interpret_tags", True) and bool(etiquetas.PATRON.search(tag_text))
+                    text = preparar_texto(job, cfg) if not tagged else job["text"]
                     try:
                         if tagged:
                             def synth_segment(texto, engine, opciones, destino,
                                               cfg=cfg, generation=generation, job=job):
                                 nonlocal fallback_job
                                 try:
-                                    return tts_engine.synthesize(texto, engine, opciones, destino)
+                                    cleaned = preparar_texto({"text": texto, "opts": vars(opciones)}, cfg)
+                                    return tts_engine.synthesize(cleaned, engine, opciones, destino)
                                 except Exception:
                                     selected = cfg.get("offline_fallback_voice", "robot")
                                     if (generation != self.generation or engine not in ("edge", "gtts")
@@ -215,9 +237,10 @@ class SpeechWorker:
                                     local_args.normalize = cfg.get("normalize_audio", True)
                                     fallback_job = dict(job, engine=local_engine, opts=vars(local_args),
                                                         voice_label=label)
-                                    return tts_engine.synthesize(texto, local_engine, local_args, destino)
+                                    cleaned = preparar_texto({"text": texto, "opts": vars(local_args)}, cfg)
+                                    return tts_engine.synthesize(cleaned, local_engine, local_args, destino)
                             wav, warnings = etiquetas.combinar(
-                                segments, job, cfg, tmp_dir, self.pronunciar,
+                                segments, job, cfg, tmp_dir, lambda texto: texto,
                                 synth_segment, soundboard.carpeta(CONFIG_DIR))
                             tag_warnings.extend(warnings)
                             if wav is None:
@@ -1117,7 +1140,7 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
             try:
                 args = SimpleNamespace(**job["opts"])
                 args.normalize = self.cfg.get("normalize_audio", True)
-                tts_engine.synthesize(pronunciacion.aplicar_cfg(text, self.cfg),
+                tts_engine.synthesize(preparar_texto(job, self.cfg),
                                       job["engine"], args, path)
                 # Save metadata sidecar
                 meta = {
