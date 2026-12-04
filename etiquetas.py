@@ -129,3 +129,40 @@ def combinar(tramos, job, cfg, directorio, pronunciar, sintetizar, sound_dir):
     if result.returncode:
         raise RuntimeError(result.stderr or 'Audio concatenation failed')
     return output, avisos
+
+
+def preparar_tramo(tramo, job, cfg, destino, sintetizar, sound_dir):
+    """Render one segment, preserving profile and effect state."""
+    kind, value, voice, effect = tramo
+    if kind == 'pause':
+        if not value:
+            return None, []
+        with wave.open(destino, 'wb') as wav:
+            wav.setparams((2, 2, 48000, 0, 'NONE', 'not compressed'))
+            frames = int(value * 48000)
+            while frames:
+                count = min(frames, 48000)
+                wav.writeframesraw(b'\0' * (count * 4))
+                frames -= count
+        return destino, []
+    if kind == 'sound':
+        entry = next((s for s in cfg.get('soundboard', []) if s.get('name', '').casefold() == value.casefold()), None)
+        path = soundboard.ruta_sonido(sound_dir, entry) if entry else None
+        if not path or not os.path.isfile(path):
+            return None, [t('Unknown sound: {name}', name=value)]
+        # Saved sounds, including those from packs, may use a different format.
+        return tts_engine._final_audio(path, destino), []
+    if not value.strip():
+        return None, []
+    engine, opts = job['engine'], dict(job['opts'])
+    warnings = []
+    if voice:
+        profile = next((p for n, p in cfg.get('profiles', {}).items() if n.casefold() == voice.casefold()), None)
+        if profile is None:
+            warnings.append(t('Unknown profile: {name}', name=voice))
+        else:
+            engine, opts = _perfil(profile)
+    opts['normalize'] = cfg.get('normalize_audio', True)
+    if effect:
+        opts['efectos'] = list(opts.get('efectos', [])) + [{'id': effect, 'intensidad': 70}]
+    return sintetizar(value, engine, SimpleNamespace(**opts), destino), warnings

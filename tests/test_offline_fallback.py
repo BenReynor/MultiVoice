@@ -52,3 +52,51 @@ def test_online_failure_fallback_and_queue(monkeypatch, tmp_path, engine, fallba
     finally:
         worker.running = False
         worker.q.put(None)
+
+
+def test_cached_local_phrase_does_not_wait_for_online_engine(monkeypatch, tmp_path):
+    """Offline, a repeated phrase sounds from the local cache without trying edge again."""
+    calls, played = [], []
+    done = threading.Event()
+
+    def synth(text, selected, args, path):
+        calls.append(selected)
+        if selected == "edge":
+            raise RuntimeError("network down")
+        import wave
+        with wave.open(path, "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(22050)
+            w.writeframes(b"\0\0" * 2205)
+        return path
+
+    monkeypatch.setattr(multivoice.tts_engine, "synthesize", synth)
+    def play(*args):
+        played.append(args[0])
+        done.set()
+        return []
+
+    monkeypatch.setattr(multivoice.tts_engine, "play_wav", play)
+    monkeypatch.setattr(multivoice.medidor, "envolvente", lambda path: (0, []))
+
+    statuses = []
+    status = statuses.append
+
+    cfg = {"offline_fallback_voice": "robot"}
+    worker = multivoice.SpeechWorker(status, fallback_config=lambda: cfg)
+    worker.cache = multivoice.audio_cache.AudioCache(str(tmp_path / "cache"))
+    try:
+        worker.enqueue({"text": "hola", "engine": "edge", "opts": {}, "queue": True})
+        assert done.wait(3), statuses
+        assert calls == ["edge", "robot"]
+        done.clear()
+        worker.enqueue({"text": "hola", "engine": "edge", "opts": {}, "queue": True})
+        assert done.wait(3)
+        # Second time: neither the online engine nor a new synthesis.
+        assert calls == ["edge", "robot"]
+        assert len(played) == 2
+        assert worker.sin_red_reciente()
+    finally:
+        worker.running = False
+        worker.q.put(None)

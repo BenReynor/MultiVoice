@@ -209,6 +209,17 @@ class PerfilesMixin:
         self._on_voice_changed()
         self.cfg["active_profile"] = nombre
         self._save_soon()
+        import frases
+        jobs = []
+        for group in frases.asegurar(self.cfg).values():
+            for phrase in group:
+                profile = cargar(self.cfg, phrase["profile"]) if phrase["profile"] else None
+                try:
+                    jobs.append(frases.job_desde_perfil(phrase["text"], profile) if profile
+                                else self.build_job(phrase["text"]))
+                except (KeyError, TypeError):
+                    continue
+        self.worker.pregenerar(jobs, self.cfg)
         self.set_status(t("🎭 Profile «{name}» applied", name=nombre))
         return True
 

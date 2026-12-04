@@ -14,6 +14,8 @@ _idioma = POR_DEFECTO
 
 # inglés → español
 _ES = {
+    "Audio cache limit": "Límite de caché de audio",
+    "Clear audio cache": "Vaciar caché",
     "Text cleanup": "Limpieza de texto",
     "Replace links": "Sustituir enlaces",
     "Shorten repetitions": "Acortar repeticiones",
