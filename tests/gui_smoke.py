@@ -229,8 +229,11 @@ def check_tab_visibility(win, start, steps=100):
         if widget in seen:
             assert widget == start, (start, widget, widget.tk_focusNext())
             break
-        assert widget.winfo_rootx() >= win.winfo_rootx()
-        assert widget.winfo_rooty() >= win.winfo_rooty()
+        _info = (str(widget), str(widget.winfo_toplevel()), str(win), widget.winfo_rootx(),
+                 widget.winfo_rooty(), win.winfo_rootx(), win.winfo_rooty(),
+                 win.winfo_width(), win.winfo_height())
+        assert widget.winfo_rootx() >= win.winfo_rootx(), _info
+        assert widget.winfo_rooty() >= win.winfo_rooty(), _info
         assert widget.winfo_rootx() + widget.winfo_width() <= win.winfo_rootx() + win.winfo_width()
         assert widget.winfo_rooty() + widget.winfo_height() <= win.winfo_rooty() + win.winfo_height()
         seen.append(widget)
