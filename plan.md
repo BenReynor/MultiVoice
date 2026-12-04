@@ -164,7 +164,7 @@ Verificación manual:
 - [x] Asistente de VB-CABLE en Windows
   criterio: si en Windows no se detecta VB-CABLE, en vez de solo avisar se muestra una guía paso a paso (qué es, botón que abre la página oficial de descarga, instalar como administrador, reiniciar) y un botón «Check again» que lo detecta sin reiniciar la app; tests de la detección con dispositivos simulados
 
-- [ ] Accesibilidad
+- [B] Accesibilidad
   criterio: toda la ventana principal, Ajustes, el selector de voces y el Voice lab se pueden usar solo con teclado (orden de tabulación lógico, foco visible en todos los temas, Enter/Espacio activan, Esc cierra); Ajustes → General tiene «Text size» (90–150 %) que escala toda la interfaz; los botones solo con icono tienen texto alternativo o tooltip; tests: gui_smoke recorre con Tab los controles principales y aplica el tamaño 150 % sin errores Lo no especificado NO es motivo de rechazo.
 
 - [x] Aviso de versión nueva
