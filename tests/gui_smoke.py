@@ -5,6 +5,7 @@ import queue
 import subprocess
 import sys
 import tempfile
+import time
 import tkinter as tk
 from pathlib import Path
 
@@ -83,13 +84,23 @@ assert [f for _, f in pasos] == sorted(f for _, f in pasos), "la barra retrocede
 assert carga.barra.get() == 1.0
 carga.cerrar()
 root.deiconify()
-root.after(250, root.quit)
-root.mainloop()
-assert checked == [True]
 update_title = t("A new version is available: {version}", version=release["version"])
-banner, = [frame for frame in root.pack_slaves()
-           if any(isinstance(child, ctk.CTkLabel) and child.cget("text") == update_title
-                  for child in frame.winfo_children())]
+
+
+def _avisos():
+    return [frame for frame in root.pack_slaves()
+            if any(isinstance(child, ctk.CTkLabel) and child.cget("text") == update_title
+                   for child in frame.winfo_children())]
+
+
+# La consulta va en un hilo: se espera a que aparezca el aviso (el CI de
+# Windows es lento) en vez de un tiempo fijo.
+_limite = time.monotonic() + 10
+while time.monotonic() < _limite and not (checked and _avisos() and _avisos()[0].winfo_viewable()):
+    root.update()
+    time.sleep(0.05)
+assert checked == [True]
+banner, = _avisos()
 assert banner.winfo_viewable()
 notes, = [child for child in banner.winfo_children() if isinstance(child, ctk.CTkTextbox)]
 assert notes.get("1.0", "end-1c") == release["notes"]
