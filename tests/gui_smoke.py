@@ -276,9 +276,19 @@ assert app.current_voice()["id"] == voice["id"]
 assert not selector.winfo_exists()
 app.worker.enqueue = original_enqueue
 app.open_voice_selector()
+# En Windows la ventana nueva tarda en mostrarse: Escape solo llega cuando ya
+# se ve y tiene el foco.
+_limite = time.monotonic() + 10
+while time.monotonic() < _limite and not app.voice_selector.winfo_viewable():
+    root.update()
+    time.sleep(0.05)
+app.voice_selector.focus_force()
 root.update()
 app.voice_selector.event_generate("<Escape>")
-root.update()
+_limite = time.monotonic() + 5
+while time.monotonic() < _limite and app.voice_selector.winfo_exists():
+    root.update()
+    time.sleep(0.05)
 assert not app.voice_selector.winfo_exists() and app.current_voice()["id"] == voice["id"]
 
 # Pestañas, atajos y ajustes
