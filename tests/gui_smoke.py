@@ -10,6 +10,10 @@ import tkinter as tk
 from pathlib import Path
 
 IDIOMA = os.environ.get("MV_SMOKE_LANG")
+# The Windows CI runner never hands the keyboard focus to a secondary window,
+# and Tk sends generated keys to the focused one: keyboard checks inside those
+# windows run on Linux (Xvfb); on Windows they check the bindings instead.
+TECLADO_EN_VENTANAS = sys.platform != "win32" and not os.environ.get("MV_SMOKE_SIN_TECLADO")
 if IDIOMA is not None:
     # If something blocks (a dialog waiting for a click), print where after a
     # few minutes and fail instead of hanging the CI for hours.
@@ -420,7 +424,7 @@ assert update_check.get()
 size_slider = next(w for row in app._sections["General"].winfo_children()
                    for w in row.winfo_children() if isinstance(w, ctk.CTkSlider)
                    and w._from_ == 90 and w._to == 150)
-if sys.platform == "win32":
+if not TECLADO_EN_VENTANAS:
     # The Windows CI never gives the new window the focus, so generated keys do
     # not arrive: check the key is bound and apply the value like it does.
     assert "<Key-End>" in tk.Misc.bind(size_slider)
@@ -434,14 +438,23 @@ root.update()
 assert app.cfg["text_size"] == 150
 app._flush_config()
 assert mv.load_config()["text_size"] == 150
-general_controls = check_tab_visibility(win, app._nav_btns["General"])
-assert {size_slider, update_check, app.settings_language_menu,
-        app.settings_engine_menu} <= set(general_controls)
-check_menu_keyboard(app.settings_language_menu)
-check_menu_keyboard(app.settings_engine_menu)
-tk.Misc.focus_force(size_slider)
-root.update()
-size_slider.event_generate("<Home>")
+if not TECLADO_EN_VENTANAS:
+    # The Windows CI keeps the keyboard focus on the main window, so the Tab
+    # walk inside Settings only runs on Linux (Xvfb); here check the bindings.
+    check_menu_keyboard(app.settings_language_menu)
+    check_menu_keyboard(app.settings_engine_menu)
+    assert "<Key-Home>" in tk.Misc.bind(size_slider)
+    size_slider.set(90)
+    size_slider._command(90)
+else:
+    general_controls = check_tab_visibility(win, app._nav_btns["General"])
+    assert {size_slider, update_check, app.settings_language_menu,
+            app.settings_engine_menu} <= set(general_controls)
+    check_menu_keyboard(app.settings_language_menu)
+    check_menu_keyboard(app.settings_engine_menu)
+    tk.Misc.focus_force(size_slider)
+    root.update()
+    size_slider.event_generate("<Home>")
 root.update()
 assert app.cfg["text_size"] == 90, (root.focus_get(), size_slider.get())
 app._apply_text_size(100)
@@ -484,7 +497,11 @@ assert app.settings_engine_menu.get() == mv.ENGINES["robot"]
 app._on_engine_changed("edge")
 app.open_settings("Atajos")          # no abre una segunda ventana
 assert app.settings_section == "Atajos"
-root.focus_get().event_generate("<Escape>")
+if TECLADO_EN_VENTANAS:
+    root.focus_get().event_generate("<Escape>")
+else:
+    assert "<Key-Escape>" in win.bind() or "<Escape>" in win.bind(), win.bind()
+    win.destroy()
 root.update()
 assert not win.winfo_exists()
 app.open_settings("Audio")
@@ -493,7 +510,7 @@ fallback_menu, = [widget for widget in app.audio_settings.winfo_children()
 assert fallback_menu.get() == fallback_label
 # Capturar la tecla de pulsar para hablar: Esc cancela (no se asigna ni cierra Ajustes).
 ptt = app.ptt_key_button
-if str(ptt.cget("state")) != "disabled":
+if TECLADO_EN_VENTANAS and str(ptt.cget("state")) != "disabled":
     antes = app.cfg.get("ptt_key", "")
     ptt.invoke()
     root.update()
@@ -516,12 +533,15 @@ while time.monotonic() < _limite and not _radios[-1].winfo_viewable():
     time.sleep(0.05)
 root.update()
 assert all(getattr(r, "_keyboard_ready", False) for r in _radios)
-tk.Misc.focus_force(_radios[0])
-root.update()
-_radios[0].event_generate("<Tab>")
-root.update()
-assert root.focus_get() == _radios[1], root.focus_get()
-_radios[1].event_generate("<Return>")
+if TECLADO_EN_VENTANAS:
+    tk.Misc.focus_force(_radios[0])
+    root.update()
+    _radios[0].event_generate("<Tab>")
+    root.update()
+    assert root.focus_get() == _radios[1], root.focus_get()
+    _radios[1].event_generate("<Return>")
+else:
+    _radios[1].invoke()
 root.update()
 assert _opcion.get() == "replace"
 _win_radio.destroy()
@@ -622,26 +642,27 @@ app._apply_text_size(150)
 root.update()
 row_buttons = [w for row in lab.rows.winfo_children() for w in row.winfo_children()
                if isinstance(w, ctk.CTkButton)]
-tk.Misc.focus_force(lab.category)
-root.update()
-visited = set()
-for _ in range(100):
-    current = root.focus_get()
-    if current in row_buttons:
-        visited.add(current)
-        assert current.winfo_viewable()
-        viewport = lab.rows._parent_canvas
-        assert current.winfo_rooty() >= viewport.winfo_rooty()
-        assert current.winfo_rooty() + current.winfo_height() <= viewport.winfo_rooty() + viewport.winfo_height()
-        assert current.winfo_rootx() >= lab.win.winfo_rootx()
-        assert current.winfo_rootx() + current.winfo_width() <= lab.win.winfo_rootx() + lab.win.winfo_width()
-        assert current.winfo_rooty() >= lab.win.winfo_rooty()
-        assert current.winfo_rooty() + current.winfo_height() <= lab.win.winfo_rooty() + lab.win.winfo_height()
-    current.event_generate("<Tab>")
+if TECLADO_EN_VENTANAS:
+    tk.Misc.focus_force(lab.category)
     root.update()
-    if len(visited) == len(row_buttons):
-        break
-assert visited == set(row_buttons)
+    visited = set()
+    for _ in range(100):
+        current = root.focus_get()
+        if current in row_buttons:
+            visited.add(current)
+            assert current.winfo_viewable()
+            viewport = lab.rows._parent_canvas
+            assert current.winfo_rooty() >= viewport.winfo_rooty()
+            assert current.winfo_rooty() + current.winfo_height() <= viewport.winfo_rooty() + viewport.winfo_height()
+            assert current.winfo_rootx() >= lab.win.winfo_rootx()
+            assert current.winfo_rootx() + current.winfo_width() <= lab.win.winfo_rootx() + lab.win.winfo_width()
+            assert current.winfo_rooty() >= lab.win.winfo_rooty()
+            assert current.winfo_rooty() + current.winfo_height() <= lab.win.winfo_rooty() + lab.win.winfo_height()
+        current.event_generate("<Tab>")
+        root.update()
+        if len(visited) == len(row_buttons):
+            break
+    assert visited == set(row_buttons)
 lab.preset("Horror narrator")
 app._apply_text_size(100)
 root.update()
@@ -672,9 +693,13 @@ for theme, mode in (("discord", None), ("minimal", "claro"), ("cyberpunk", None)
     assert slider.cget("button_hover_color") == app._col("--accent-hover")
 app.set_theme("discord")
 slider.set(64)
-tk.Misc.focus_force(slider)
-root.update()
-slider.event_generate("<Right>")
+if TECLADO_EN_VENTANAS:
+    tk.Misc.focus_force(slider)
+    root.update()
+    slider.event_generate("<Right>")
+else:
+    slider.set(65)
+    slider._command(65)
 assert lab.chain[0]["intensidad"] == 65
 queued = []
 original_enqueue = app.worker.enqueue
