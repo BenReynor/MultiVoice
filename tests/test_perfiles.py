@@ -16,7 +16,7 @@ VOZ = {"engine": "robot", "voice": "🤖 Robot Sound", "rate": -10,
 def test_guardar_y_cargar_perfil():
     cfg = {"profiles": {}}
     assert perfiles.guardar(cfg, "  Mi voz ", VOZ) == "Mi voz"
-    assert perfiles.cargar(cfg, "Mi voz") == VOZ
+    assert perfiles.cargar(cfg, "Mi voz") == {**VOZ, "efectos": [{"id": "robot", "intensidad": 60}]}
     assert perfiles.cargar(cfg, "nada") is None
 
 
@@ -78,7 +78,7 @@ def test_perfiles_viajan_por_config_json(tmp_path, monkeypatch):
     mv.save_config(cfg)
     otra = mv.load_config()
     assert set(otra["profiles"]) == {"Robot", "Nuevo"}
-    assert otra["profiles"]["Nuevo"] == VOZ
+    assert otra["profiles"]["Nuevo"] == {**VOZ, "efectos": [{"id": "robot", "intensidad": 60}]}
 
 
 def test_borrar_todos_no_resucita_los_ejemplos(tmp_path, monkeypatch):

@@ -21,6 +21,7 @@ from pathlib import Path
 import edge_tts
 from gtts import gTTS
 
+import efectos
 from idioma import t
 import piper_local
 import platform_utils
@@ -387,7 +388,8 @@ def gtts_synth(text, lang, slow, out_path):
         lambda p: gTTS(text=text, lang=lang, slow=slow, timeout=(10, 30)).save(p), out_path)
 
 
-def robot_synth(text, speed, pitch, volume, metal, out_path, voice=ROBOT_VOICE):
+def robot_synth(text, speed, pitch, volume, metal, out_path, voice=ROBOT_VOICE,
+                *, apply_metal=True):
     """Synthesize with espeak-ng + ffmpeg effects (metallic robot voice)."""
     ext = os.path.splitext(out_path)[1].lower()
     final = out_path if ext == ".wav" else out_path + ".wav"
@@ -399,25 +401,10 @@ def robot_synth(text, speed, pitch, volume, metal, out_path, voice=ROBOT_VOICE):
     _run([espeak_bin(), "-v", "es+m1" if voice == ROBOT_VOICE else voice, "-p", str(pitch), "-s", str(speed),
           "-a", "150", "-g", "12", "-w", raw, "--", text],
          env=_espeak_env())
+    if not apply_metal:
+        return raw
 
-    factor = 0.72 - 0.30 * metal
-    atempo = 1.0 / factor
-    chorus_in = 0.5 * (0.2 + 0.8 * metal)
-    chorus_st = 0.8 + 0.2 * metal
-    chorus_del = 40 + 140 * metal
-    chorus_dep = 0.7 * metal
-    chorus_fb = 0.4 + 0.5 * metal
-    chorus_vol = 0.3 + 0.7 * metal
-    acrusher_mix = max(0, 0.45 * metal - 0.15)
-
-    af = (
-        f"asetrate=22050*{factor:.4f},aresample=44100,atempo={atempo:.4f},"
-        f"acompressor=threshold=-25dB:ratio=8:attack=5:release=140,"
-        f"chorus={chorus_in:.3f}:{chorus_st:.3f}:{chorus_del:.1f}:"
-        f"{chorus_dep:.3f}:{chorus_fb:.3f}:{chorus_vol:.3f},"
-        f"acrusher=bits=10:mode=log:mix={acrusher_mix:.3f},"
-        f"volume={volume:+d}dB"
-    )
+    af = efectos.metal(metal * 100) + f",volume={volume:+d}dB"
     _run([ffmpeg_bin(), "-y", "-i", raw, "-af", af,
           "-ar", str(SAMPLE_RATE), "-ac", "2", out_path])
     if os.path.exists(raw):
@@ -571,28 +558,44 @@ def play_wav(wav_path, escuchar=True, hay_virtual=True, local_only=False):
 
 
 def synthesize(text, engine, args, out_path):
-    import efectos
-    chain = efectos.cadena(getattr(args, "efectos", []))
+    effect_list = efectos.normalizar(getattr(args, "efectos", []))
+    chain = efectos.cadena(effect_list)
+    normalize = getattr(args, "normalize", True)
     if chain:
         with tempfile.TemporaryDirectory(prefix="multivoice-effects-") as tmp:
-            raw = _synthesize_raw(text, engine, args, os.path.join(tmp, "speech.wav"))
-            filters = chain + (",loudnorm=I=-16:TP=-1.5:LRA=11" if getattr(args, "normalize", True) else "")
+            replaces_metal = engine == "robot" and any(e["id"] == "robot" for e in effect_list)
+            source = os.path.join(tmp, "speech.wav")
+            destination = out_path
+            filters = chain
+            if replaces_metal:
+                raw = _synthesize_raw(text, engine, args, source, apply_metal=False)
+                filters += f",volume={int(args.volume):+d}dB"
+                if normalize:
+                    # Preserve the legacy 48 kHz stereo conversion before loudnorm.
+                    destination = source
+            else:
+                raw = _synthesize_raw(text, engine, args, source)
+                if normalize:
+                    filters += ",loudnorm=I=-16:TP=-1.5:LRA=11"
             result = _run([ffmpeg_bin(), "-y", "-i", raw, "-af", filters,
-                           "-ar", str(SAMPLE_RATE), "-ac", "2", out_path], timeout=120)
+                           "-ar", str(SAMPLE_RATE), "-ac", "2", destination], timeout=120)
             if result.returncode:
                 raise RuntimeError(result.stderr or t("Audio conversion failed"))
+            if replaces_metal and normalize:
+                return _final_audio(destination, out_path, normalize=True)
             return out_path
-    if not getattr(args, "normalize", True):
+    if not normalize:
         return _synthesize_raw(text, engine, args, out_path)
     with tempfile.TemporaryDirectory(prefix="multivoice-normalize-") as tmp:
         raw = _synthesize_raw(text, engine, args, os.path.join(tmp, "speech.wav"))
         return _final_audio(raw, out_path, normalize=True)
 
 
-def _synthesize_raw(text, engine, args, out_path):
+def _synthesize_raw(text, engine, args, out_path, *, apply_metal=True):
     if engine == "robot":
         return robot_synth(text, args.robot_speed, args.robot_pitch,
-                           args.volume, args.robot_metal, out_path, getattr(args, "voice", ROBOT_VOICE))
+                           args.volume, args.robot_metal, out_path, getattr(args, "voice", ROBOT_VOICE),
+                           apply_metal=apply_metal)
     elif engine == "windows":
         return windows_synth(text, args.voice, args.rate, args.volume, out_path)
     elif engine == "piper":

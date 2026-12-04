@@ -56,6 +56,11 @@ def metal(intensidad):
             f'acrusher=bits=10:mode=log:mix={max(0, 0.45*m-0.15):.3f}')
 
 
+def _echo_decay(value):
+    # FFmpeg rejects zero decay, including values rounded to zero.
+    return f'{max(0.001, value):.3f}'
+
+
 def filtro(ident, intensidad):
     x = max(0, min(100, float(intensidad))) / 100
     if ident == 'robot':
@@ -76,14 +81,14 @@ def filtro(ident, intensidad):
                     f'atempo={1/(1-0.4*x):.4f},acrusher=bits=8:mix={x/2:.3f}'),
         'ardilla': f'asetrate=44100*{1+x:.4f},aresample=44100,atempo={1/(1+x):.4f}',
         'gigante': f'asetrate=44100*{1-0.45*x:.4f},aresample=44100,atempo={1/(1-0.45*x):.4f}',
-        'fantasma': f'vibrato=f=4:d={x/2:.3f},aecho=0.8:0.8:90:{0.5*x:.3f}',
+        'fantasma': f'vibrato=f=4:d={x/2:.3f},aecho=0.8:0.8:90:{_echo_decay(0.5*x)}',
         'susurro': f'lowpass=f={20000-16000*x:.0f},volume={1-0.5*x:.3f}',
         'coro': f'chorus=0.5:0.9:50:{0.5*x:.3f}:0.4:0.5',
-        'eco': f'aecho=0.8:0.8:200:{0.6*x:.3f}',
-        'cueva': f'aecho=0.8:0.7:300|600:{0.5*x:.3f}|{0.3*x:.3f}',
-        'sala': f'aecho=0.8:0.8:45:{0.35*x:.3f}',
-        'catedral': f'aecho=0.8:0.7:150|350|700:{0.5*x:.3f}|{0.4*x:.3f}|{0.3*x:.3f}',
-        'bano': f'aecho=0.8:0.8:35|70:{0.4*x:.3f}|{0.2*x:.3f}',
+        'eco': f'aecho=0.8:0.8:200:{_echo_decay(0.6*x)}',
+        'cueva': f'aecho=0.8:0.7:300|600:{_echo_decay(0.5*x)}|{_echo_decay(0.3*x)}',
+        'sala': f'aecho=0.8:0.8:45:{_echo_decay(0.35*x)}',
+        'catedral': f'aecho=0.8:0.7:150|350|700:{_echo_decay(0.5*x)}|{_echo_decay(0.4*x)}|{_echo_decay(0.3*x)}',
+        'bano': f'aecho=0.8:0.8:35|70:{_echo_decay(0.4*x)}|{_echo_decay(0.2*x)}',
         'bajo_agua': f'lowpass=f={20000-19000*x:.0f},vibrato=f=3:d={x/4:.3f}',
         'exterior': f'highpass=f={20+180*x:.0f}',
         'telefono': f'highpass=f={20+280*x:.0f},lowpass=f={20000-16600*x:.0f}',
@@ -91,7 +96,7 @@ def filtro(ident, intensidad):
         'megafono': f'highpass=f={20+480*x:.0f},asoftclip=type=tanh:threshold={1-0.8*x:.3f}',
         'walkie_talkie': (f'highpass=f={20+380*x:.0f},lowpass=f={20000-17500*x:.0f},'
                           f'acompressor=threshold=-20dB:ratio={1+7*x:.3f}'),
-        'estadio': f'aecho=0.8:0.7:120|250|500:{0.4*x:.3f}|{0.3*x:.3f}|{0.2*x:.3f}',
+        'estadio': f'aecho=0.8:0.7:120|250|500:{_echo_decay(0.4*x)}|{_echo_decay(0.3*x)}|{_echo_decay(0.2*x)}',
     }
     if ident not in filtros:
         raise ValueError(f'Unknown effect: {ident}')

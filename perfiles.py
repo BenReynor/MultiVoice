@@ -10,14 +10,16 @@ import customtkinter as ctk
 
 import efectos
 from idioma import t
+from tts_engine import ROBOT_VOICE
 
 CAMPOS = ("engine", "voice", "rate", "pitch", "volume", "metal")
 
 PERFILES_EJEMPLO = {
-    "Robot": {"engine": "robot", "voice": "🤖 Robot Sound", "rate": -15,
-              "pitch": -25, "volume": 0, "metal": 85},
+    "Robot": {"engine": "robot", "voice": ROBOT_VOICE, "rate": -15,
+              "pitch": -25, "volume": 0, "metal": 85,
+              "efectos": [{"id": "robot", "intensidad": 85}]},
     "Narrador": {"engine": "edge", "voice": "es-MX-JorgeNeural", "rate": -5,
-                 "pitch": -10, "volume": 0, "metal": 0},
+                 "pitch": -10, "volume": 0, "metal": 0, "efectos": []},
 }
 
 
@@ -53,6 +55,11 @@ def normalizar(datos):
         resultado["avatar"] = copy.deepcopy(datos["avatar"])
     if "efectos" in datos:
         resultado["efectos"] = efectos.normalizar(datos["efectos"])
+    # Older versions also offered this robot voice under the other engines.
+    elif "metal" in datos and (resultado["engine"] == "robot" or resultado["voice"] == ROBOT_VOICE):
+        resultado["efectos"] = [{"id": "robot", "intensidad": resultado["metal"]}]
+    else:
+        resultado["efectos"] = []
     if isinstance(datos.get("push_to_talk_key"), str):
         resultado["push_to_talk_key"] = datos["push_to_talk_key"].strip()
     return resultado
