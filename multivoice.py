@@ -10,6 +10,7 @@ import re
 import shutil
 import sys
 import tempfile
+import socket
 import threading
 import time
 import tkinter as tk
@@ -193,6 +194,24 @@ class SpeechWorker:
     def marcar_sin_red(self):
         self._sin_red_hasta = time.monotonic() + self.SIN_RED_SEGUNDOS
 
+    @staticmethod
+    def hay_red(timeout=0.8):
+        """Quick check that the online voice services can be reached."""
+        for host in ("speech.platform.bing.com", "translate.google.com"):
+            try:
+                socket.create_connection((host, 443), timeout=timeout).close()
+                return True
+            except OSError:
+                continue
+        return False
+
+    def _respaldo_en_cache(self, selected, cfg, opciones, texto):
+        """True if the local fallback voice already has this phrase cached."""
+        engine, args, _label = self._fallback_voice(selected, cfg)
+        args.efectos = getattr(opciones, "efectos", [])
+        args.normalize = cfg.get("normalize_audio", True)
+        return self.cache.contiene(engine, dict(vars(args)), texto)
+
     def _run(self):
         try:
             self._drain_queue()
@@ -254,8 +273,10 @@ class SpeechWorker:
                         # After an online failure, go straight to the local voice
                         # for a while: no wait for a timeout on every phrase, and
                         # a cached local phrase sounds at once.
-                        if usa_respaldo and self.sin_red_reciente():
-                            raise OSError("online engine failed recently")
+                        if usa_respaldo and (self.sin_red_reciente()
+                                             or (self._respaldo_en_cache(selected, cfg, opciones, cleaned)
+                                                 and not self.hay_red())):
+                            raise OSError("no connection for the online engine")
                         result = tts_engine.synthesize(cleaned, engine, opciones, destino)
                     except Exception:
                         if generation != self.generation or not usa_respaldo:

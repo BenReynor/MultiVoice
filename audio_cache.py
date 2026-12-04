@@ -19,6 +19,9 @@ class AudioCache:
         data = json.dumps([engine, options, text], sort_keys=True, ensure_ascii=False, default=str)
         return hashlib.sha256(data.encode('utf-8')).hexdigest()
 
+    def contiene(self, engine, options, text):
+        return os.path.exists(os.path.join(self.directory, self.key(engine, options, text) + '.wav'))
+
     def get(self, engine, options, text, destination):
         with self.lock:
             path = os.path.join(self.directory, self.key(engine, options, text) + '.wav')
