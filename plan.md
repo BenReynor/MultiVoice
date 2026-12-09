@@ -187,7 +187,7 @@ Todo con la biblioteca estándar y las dependencias ya instaladas (el agente no
 puede instalar paquetes). Lo no especificado en un criterio NO es motivo de
 rechazo. Las pruebas usan dobles: nada de audio real, red real ni `pactl`.
 
-- [ ] Cambiar tu voz en vivo (Linux)
+- [B] Cambiar tu voz en vivo (Linux)
   criterio: nuevo interruptor «Voz en vivo» (apagado por defecto) que pasa el micrófono real por una cadena de efectos del Voice lab y la envía al micrófono virtual, con un proceso ffmpeg (`-f pulse` de entrada y de salida, con opciones de baja latencia) que se para al apagarlo, al cerrar la app o al callar; solo se ofrecen los efectos que funcionan en directo (los que no, salen desactivados con su motivo); mientras está activo la voz sintetizada sigue sonando por el mismo micrófono; en Windows y si falta PulseAudio/PipeWire el interruptor sale desactivado con un aviso claro; tests de la orden ffmpeg construida para cada efecto en directo, del arranque/parada con un proceso doble y del aviso en Windows
 
 - [ ] Traducir antes de hablar
