@@ -127,3 +127,8 @@ Añade las tuyas con el botón "+ Nueva lección" de la pestaña Memoria, o a ma
 - Síntoma: El agente no cumplió el criterio tras 2 intentos.
 - Causa: gate_fail en la iteración 2: [GATE] ✗ juez: criterio NO cumplido (La traducción altera etiquetas válidas con espacios, como [voice : Robot], y puede romper su referencia.) [GATE] ⏱ 01_ruff_python.py: 0.0 s [GATE] ⏱ 02_pytest_python.py: 9.6 s [GATE] ⏱ 90_multivoice.py: 81.5 s [GATE] juez: agente=codex (MODELO_JUEZ no aplica a codex) [GATE] ⏱ 98_criterio.py: 33.2 s
 - Prevención: Reformular la tarea en plan.md, dividirla en pasos más pequeños o revisar los criterios.
+
+## 2026-12-09 15:41 — Tarea bloqueada: Documentación de la FASE 8
+- Síntoma: El agente no cumplió el criterio tras 2 intentos.
+- Causa: gate_fail en la iteración 5: [GATE] ✗ juez: criterio NO cumplido (CONTEXTO.md no documenta los módulos nuevos movil.py y chat.py.) [GATE] ⏱ 01_ruff_python.py: 0.0 s [GATE] ⏱ 02_pytest_python.py: 9.7 s [GATE] ⏱ 90_multivoice.py: 82.0 s [GATE] juez: agente=codex (MODELO_JUEZ no aplica a codex) [GATE] ⏱ 98_criterio.py: 13.7 s
+- Prevención: Reformular la tarea en plan.md, dividirla en pasos más pequeños o revisar los criterios.
