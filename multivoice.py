@@ -142,6 +142,8 @@ def save_config(cfg):
 def preparar_texto(job, cfg):
     """Clean and apply pronunciation without modifying inline commands."""
     opts = job.get("opts", {})
+    if job.get("chat"):
+        cfg = dict(cfg, clean_links=False)
     language = job.get("voice_language") or opts.get("lang") or opts.get("voice") or cfg.get("language", "en")
     if language.startswith("🤖"):
         language = cfg.get("language", "en")
@@ -461,6 +463,8 @@ class SpeechWorker:
         self._changed()
 
     def stop(self):
+        if getattr(self, "chat_clear", None):
+            self.chat_clear()
         self.status_cb(t("⏹ Stopped"))
         with self.lock:
             self.generation += 1
@@ -494,6 +498,10 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
         avance(t("Reading your settings…"), 0.05)
         self._save_job = None
         self.mobile_server = None
+        import chat
+        self.chat_reader = chat.LectorChat(
+            lambda: sum(bool(el.job.get("chat")) for el in self.worker.cola.instantanea()[1]))
+        self.chat_reader.configure(self.cfg.get("chat", {}))
         self.mobile_commands = queue.Queue()
         self._mobile_timer = self.root.after(200, self._mobile_poll)
         self._update_poll_job = None
@@ -529,6 +537,7 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
             salidas=lambda: (bool(self.cfg.get("listen_self", False)),
                              self._hay_virtual()),
             fallback_config=lambda: self.cfg)
+        self.worker.chat_clear = self.chat_reader.clear
 
         self.style = ttk.Style(root)
         self.style.theme_use("clam")
@@ -1458,6 +1467,26 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
                     self._refresh_profiles()
                 elif action == "sound" and value < len(sounds):
                     self.sb_reproducir(value)
+        def say_chat(author, text):
+            import chat
+            cfg = self.chat_reader.config
+            if cfg.get("announce", False):
+                text = t("{author} says: {text}", author=author, text=text)
+            selected = chat.voz_autor(author, cfg.get("voices", []))
+            voice = cfg.get("voice_specs", {}).get(selected) or next(
+                (v for v in self.voices if v["label"] == selected or v["id"] == selected), None)
+            job = self.build_job(text)
+            if voice:
+                base = self._build_job(text, voice=voice)
+                base["opts"]["efectos"] = job["opts"].get("efectos", [])
+                base["voice_label"] = voice["label"]
+                job = base
+            job.update(queue=True, chat=True)
+            self.worker.enqueue(job)
+        self.chat_reader.drain(say_chat)
+        label = getattr(self, "chat_dropped_label", None)
+        if label is not None and label.winfo_exists():
+            label.configure(text=t("Chat messages dropped: {count}", count=self.chat_reader.dropped))
         self._mobile_timer = self.root.after(200, self._mobile_poll)
 
     def on_close(self):

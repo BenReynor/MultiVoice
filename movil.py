@@ -29,8 +29,9 @@ def direccion_local():
 
 
 class ServidorMovil:
-    def __init__(self, callback, idioma='en', host='0.0.0.0', puerto=8765, rate=RATE):
+    def __init__(self, callback, idioma='en', host='0.0.0.0', puerto=8765, rate=RATE, chat=None):
         self.callback = callback
+        self.chat = chat
         self.idioma = idioma
         self.codigo = secrets.token_urlsafe(24)
         self.rate = rate
@@ -88,7 +89,7 @@ class ServidorMovil:
             def do_POST(self):
                 if not self.autorizado():
                     return
-                if self.path != '/command':
+                if self.path not in ('/command', '/api/chat'):
                     self.responder(404)
                     return
                 try:
@@ -100,6 +101,15 @@ class ServidorMovil:
                         self.responder(415)
                         return
                     data = json.loads(self.rfile.read(length))
+                    if self.path == '/api/chat':
+                        author, text = data['author'], data['text']
+                        if not isinstance(author, str) or not isinstance(text, str) or len(text) > MAX_TEXT:
+                            self.responder(400)
+                            return
+                        result = owner.chat.recibir(author, text) if owner.chat else 'disabled'
+                        status = {'accepted': 200, 'filtered': 200, 'disabled': 403, 'invalid': 400, 'full': 429}[result]
+                        self.responder(status, json.dumps({'result': result}).encode())
+                        return
                     action = data['action']
                     value = data.get('value', '')
                     if action == 'speak':

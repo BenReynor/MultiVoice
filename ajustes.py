@@ -182,7 +182,56 @@ class AjustesMixin:
         self.mobile_info = self._s_etiqueta(parent, "")
         self.mobile_regenerate = ctk.CTkButton(parent, text=t("Regenerate access code"), command=self._mobile_regenerate)  # noqa: E501
         self.mobile_regenerate.pack(anchor="w", padx=24, pady=8)
+        self._s_titulo(parent, t("Chat reader"))
+        cfg = self.cfg.get("chat", {})
+        self.chat_vars = {}
+        for key, label, default in (("enabled", "Enable chat reader", False),
+                                    ("announce", "Say author before message", False),
+                                    ("remove_links", "Remove links", True),
+                                    ("remove_emoji", "Remove emojis", True)):
+            var = tk.BooleanVar(value=cfg.get(key, default))
+            self.chat_vars[key] = var
+            ctk.CTkCheckBox(parent, text=t(label), variable=var).pack(anchor="w", padx=24, pady=4)
+        self.chat_entries = {}
+        for key, label, default in (("max_length", "Maximum message length", "500"),
+                                    ("max_queue", "Maximum queued chat messages", "10"),
+                                    ("voices", "Voice labels or IDs (comma separated; empty uses profile)", ""),
+                                    ("blocked", "Blocked words (comma separated)", ""),
+                                    ("ignored", "Ignored authors (comma separated)", "")):
+            self._s_etiqueta(parent, t(label))
+            entry = ctk.CTkEntry(parent, width=400)
+            value = cfg.get(key, default)
+            entry.insert(0, ", ".join(value) if isinstance(value, list) else str(value))
+            entry.pack(anchor="w", padx=24, pady=4)
+            self.chat_entries[key] = entry
+        ctk.CTkButton(parent, text=t("Save chat settings"), command=self._save_chat).pack(anchor="w", padx=24, pady=8)
+        self.chat_dropped_label = self._s_etiqueta(
+            parent, t("Chat messages dropped: {count}", count=self.chat_reader.dropped))
+        self._s_etiqueta(parent, t("Available voices: {voices}",
+                                   voices=", ".join(v["label"] for v in self.voices)), True)
+        self.chat_example = self._s_etiqueta(parent, "", True)
         self._mobile_display()
+
+    def _save_chat(self):
+        try:
+            length = int(self.chat_entries["max_length"].get())
+            maximum = int(self.chat_entries["max_queue"].get())
+            if not 1 <= length <= 2000 or not 1 <= maximum <= 1000:
+                raise ValueError()
+        except ValueError:
+            self.chat_dropped_label.configure(text=t("Enter a length from 1 to 2000 and a queue limit from 1 to 1000."))
+            return
+        cfg = {key: var.get() for key, var in self.chat_vars.items()}
+        cfg.update(max_length=length, max_queue=maximum)
+        for key in ("voices", "blocked", "ignored"):
+            cfg[key] = [part.strip() for part in self.chat_entries[key].get().split(",") if part.strip()]
+        cfg["voice_specs"] = {
+            key: dict(voice) for key in cfg["voices"] for voice in self.voices
+            if key in (voice["label"], voice["id"])
+        }
+        self.cfg["chat"] = cfg
+        self.chat_reader.configure(cfg)
+        self._save_soon()
 
     def _mobile_display(self):
         import movil
@@ -192,6 +241,11 @@ class AjustesMixin:
             self.mobile_info.configure(text=t("Address: {address}\nAccess code: {code}", address=address, code=server.codigo))  # noqa: E501
         else:
             self.mobile_info.configure(text=t("Mobile server is off"))
+        code = server.codigo if server else "ACCESS_CODE"
+        port = server.puerto if server else self.cfg.get("mobile_port", 8765)
+        self.chat_example.configure(text=(
+            f"curl -X POST http://127.0.0.1:{port}/api/chat -H 'X-Access-Code: {code}' "
+            "-H 'Content-Type: application/json' -d '{\"author\":\"Alice\",\"text\":\"Hello\"}'"))
         self.mobile_regenerate.configure(state="normal" if server else "disabled")
 
     def _mobile_toggle(self):
@@ -207,7 +261,7 @@ class AjustesMixin:
                 port = int(self.mobile_port.get())
                 if not 1 <= port <= 65535:
                     raise ValueError()
-                self.mobile_server = movil.ServidorMovil(lambda action, value: self.mobile_commands.put((action, value)), self.cfg.get("language", "en"), puerto=port)  # noqa: E501
+                self.mobile_server = movil.ServidorMovil(lambda action, value: self.mobile_commands.put((action, value)), self.cfg.get("language", "en"), puerto=port, chat=self.chat_reader)  # noqa: E501
                 self.cfg["mobile_port"] = port
                 self._save_soon()
                 self.mobile_button.configure(text=t("Stop mobile server"))

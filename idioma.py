@@ -14,6 +14,23 @@ _idioma = POR_DEFECTO
 
 # inglés → español
 _ES = {
+    "Chat reader": "Lector de chat",
+    "Enable chat reader": "Activar lector de chat",
+    "Say author before message": "Decir el autor antes del mensaje",
+    "Remove links": "Quitar enlaces",
+    "Remove emojis": "Quitar emojis",
+    "Maximum message length": "Longitud maxima del mensaje",
+    "Maximum queued chat messages": "Maximo de mensajes de chat en cola",
+    "Voice labels or IDs (comma separated; empty uses profile)":
+        "Voces o IDs (separados por comas; vacio usa el perfil)",
+    "Blocked words (comma separated)": "Palabras bloqueadas (separadas por comas)",
+    "Ignored authors (comma separated)": "Autores ignorados (separados por comas)",
+    "Save chat settings": "Guardar ajustes del chat",
+    "Chat messages dropped: {count}": "Mensajes de chat descartados: {count}",
+    "Available voices: {voices}": "Voces disponibles: {voices}",
+    "Enter a length from 1 to 2000 and a queue limit from 1 to 1000.":
+        "Introduce una longitud de 1 a 2000 y un limite de cola de 1 a 1000.",
+    "{author} says: {text}": "{author} dice: {text}",
     "Speak": "Hablar",
     "Stop": "Callar",
     "Quick phrases": "Frases rápidas",
