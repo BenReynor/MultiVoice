@@ -181,12 +181,36 @@ Verificación manual:
 - Navegar la app solo con teclado y con texto al 150 %.
 - Simular una versión vieja y ver el aviso.
 
+## FASE 8 — Tu voz en vivo, traducción, móvil y lector de chat
+
+Todo con la biblioteca estándar y las dependencias ya instaladas (el agente no
+puede instalar paquetes). Lo no especificado en un criterio NO es motivo de
+rechazo. Las pruebas usan dobles: nada de audio real, red real ni `pactl`.
+
+- [ ] Cambiar tu voz en vivo (Linux)
+  criterio: nuevo interruptor «Voz en vivo» (apagado por defecto) que pasa el micrófono real por una cadena de efectos del Voice lab y la envía al micrófono virtual, con un proceso ffmpeg (`-f pulse` de entrada y de salida, con opciones de baja latencia) que se para al apagarlo, al cerrar la app o al callar; solo se ofrecen los efectos que funcionan en directo (los que no, salen desactivados con su motivo); mientras está activo la voz sintetizada sigue sonando por el mismo micrófono; en Windows y si falta PulseAudio/PipeWire el interruptor sale desactivado con un aviso claro; tests de la orden ffmpeg construida para cada efecto en directo, del arranque/parada con un proceso doble y del aviso en Windows
+
+- [ ] Traducir antes de hablar
+  criterio: opción por perfil «Traducir a» (idioma de destino, apagada por defecto); con ella, el texto se traduce antes de leerlo y, si la voz del perfil no es de ese idioma, se usa la primera voz favorita o la primera voz Edge del idioma de destino; servicio por defecto: el traductor web gratuito de Google por HTTPS (urllib, sin clave), y opcional un servidor LibreTranslate con URL y clave propias en Ajustes; si la traducción falla (sin red, error, límite) se lee el texto original y se avisa una sola vez; las etiquetas [voice:]/[pause:]/[sound:]/[effect:] y los nombres del diccionario de pronunciación no se traducen; caché en memoria de las últimas traducciones; tests con un servidor HTTP doble (éxito, error y sin red), de las etiquetas preservadas y de la elección de voz
+
+- [ ] Control desde el móvil
+  criterio: Ajustes → Móvil enciende un servidor web en la red local (apagado por defecto, puerto configurable) que sirve una página propia y ligera (sin dependencias externas, adaptada a pantallas pequeñas, en el idioma de la app) para escribir y decir texto, lanzar frases rápidas, elegir perfil, tocar sonidos del soundboard y callar; cada petición exige un código de acceso aleatorio que se muestra en Ajustes junto con la dirección (también como código QR generado sin bibliotecas nuevas, o solo la dirección si no es posible) y que se puede regenerar; límite de longitud del texto y de peticiones por minuto; la página nunca expone la configuración ni archivos del PC; tests del servidor con peticiones reales a 127.0.0.1 (código válido/inválido, cada orden, límites) usando dobles para el audio
+
+- [ ] Lector de chat
+  criterio: modo «Lector de chat» (apagado por defecto) con una API local en el mismo servidor del móvil (`POST /api/chat` con autor y texto, mismo código de acceso) para que otras herramientas (un bot de Discord, ARGUS, Streamer.bot, un script) envíen mensajes a leer; cada autor recibe una voz fija elegida de una lista configurable (o la del perfil), opción de decir «Autor dice:» antes; filtros configurables: longitud máxima, quitar enlaces y emojis (limpiar_texto), palabras bloqueadas, autores ignorados y máximo de mensajes en cola (los sobrantes se descartan con un contador visible); el botón Callar vacía también la cola del chat; Ajustes muestra un ejemplo con curl; tests de la API, la asignación estable de voces y cada filtro
+
+- [ ] Documentación de la FASE 8
+  criterio: README.md y README.es.md explican Voz en vivo (y que en Windows aún no está), Traducir, Control desde el móvil (con aviso de usarlo solo en redes de confianza) y Lector de chat (con el ejemplo de curl); CONTEXTO.md con los módulos nuevos; textos nuevos de la interfaz en inglés con `t()` y su traducción en el catálogo español
+
+Verificación manual:
+- Hablar por Discord con «Voz en vivo» y un efecto (robot, eco) y oír la latencia.
+- Escribir en español con «Traducir a» inglés y oír una voz inglesa.
+- Abrir la página en el móvil, decir un texto y lanzar una frase rápida.
+- Enviar un mensaje con el ejemplo de curl del Lector de chat.
+
 ## Más adelante (ideas, sin criterios todavía)
-- Cambiador de voz del micrófono en tiempo real (tu voz con los efectos del Voice lab), empezando por efectos simples y vigilando la latencia.
 - Bajar la música y otros sonidos mientras habla (ducking): Linux primero.
-- Control desde el móvil (WebUI en la red local: escribir en el móvil y que hable el PC).
 - Voces Kokoro descargables.
 - Servicios de voz de pago con la clave propia del usuario (ElevenLabs, OpenAI, Azure), siempre opcionales.
 - Clonación de voz opcional como descarga aparte, con aviso y consentimiento (no imitar a personas reales sin permiso).
-- Integración con ARGUS: que un bot lea en voz alta mensajes de un canal o del chat de un directo.
-- Traducir antes de hablar (escribir en un idioma y hablar en otro).
+- Integración con ARGUS: que un bot de ARGUS envíe los mensajes de un canal al Lector de chat (lado de ARGUS).
