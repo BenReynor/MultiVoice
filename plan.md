@@ -190,7 +190,7 @@ rechazo. Las pruebas usan dobles: nada de audio real, red real ni `pactl`.
 - [x] Cambiar tu voz en vivo (Linux)
   criterio: nuevo interruptor «Voz en vivo» (apagado por defecto) que pasa el micrófono real por una cadena de efectos del Voice lab y la envía al micrófono virtual, con un proceso ffmpeg (`-f pulse` de entrada y de salida, con opciones de baja latencia) que se para al apagarlo, al cerrar la app o al callar; solo se ofrecen los efectos que funcionan en directo (los que no, salen desactivados con su motivo); mientras está activo la voz sintetizada sigue sonando por el mismo micrófono; en Windows y si falta PulseAudio/PipeWire el interruptor sale desactivado con un aviso claro; tests de la orden ffmpeg construida para cada efecto en directo, del arranque/parada con un proceso doble y del aviso en Windows
 
-- [ ] Traducir antes de hablar
+- [x] Traducir antes de hablar
   criterio: opción por perfil «Traducir a» (idioma de destino, apagada por defecto); con ella, el texto se traduce antes de leerlo y, si la voz del perfil no es de ese idioma, se usa la primera voz favorita o la primera voz Edge del idioma de destino; servicio por defecto: el traductor web gratuito de Google por HTTPS (urllib, sin clave), y opcional un servidor LibreTranslate con URL y clave propias en Ajustes; si la traducción falla (sin red, error, límite) se lee el texto original y se avisa una sola vez; las etiquetas [voice:]/[pause:]/[sound:]/[effect:] y los nombres del diccionario de pronunciación no se traducen; caché en memoria de las últimas traducciones; tests con un servidor HTTP doble (éxito, error y sin red), de las etiquetas preservadas y de la elección de voz
 
 - [x] Control desde el móvil
