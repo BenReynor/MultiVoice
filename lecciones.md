@@ -137,3 +137,8 @@ Añade las tuyas con el botón "+ Nueva lección" de la pestaña Memoria, o a ma
 - Síntoma: El gate falló antes de pasar: [GATE] ✗ juez: criterio NO cumplido (El interruptor se desactiva con PulseAudio independiente, aunque el criterio admite PulseAudio o PipeWire.); [GATE] ✗ criterio: 98_criterio.py falló
 - Causa: [GATE] ✗ juez: criterio NO cumplido (El interruptor se desactiva con PulseAudio independiente, aunque el criterio admite PulseAudio o PipeWire.) [GATE] ⏱ 01_ruff_python.py: 0.0 s [GATE] ⏱ 02_pytest_python.py: 10.9 s [GATE] ⏱ 90_multivoice.py: 83.8 s [GATE] juez: agente=codex (MODELO_JUEZ no aplica a codex) [GATE] ⏱ 98_criterio.py: 13.2 s
 - Prevención: Evita exactamente ese fallo y compruébalo con `.dedalo/estado/gate --solo 98_criterio.py` antes de terminar (98_criterio.py).
+
+## 2026-12-09 16:34 — Tarea bloqueada: Documentación de la FASE 8
+- Síntoma: El agente no cumplió el criterio tras 2 intentos.
+- Causa: gate_fail en la iteración 3: [GATE] ✗ juez: criterio NO cumplido (CONTEXTO.md omite los módulos voz_vivo.py, traduccion.py, movil.py y chat.py.) [GATE] ⏱ 01_ruff_python.py: 0.0 s [GATE] ⏱ 02_pytest_python.py: 13.2 s [GATE] ⏱ 90_multivoice.py: 85.0 s [GATE] juez: agente=codex (MODELO_JUEZ no aplica a codex) [GATE] ⏱ 98_criterio.py: 12.2 s
+- Prevención: Reformular la tarea en plan.md, dividirla en pasos más pequeños o revisar los criterios.
