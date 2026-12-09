@@ -23,14 +23,15 @@ ENGINES = {"edge": "Microsoft Edge", "gtts": "Google TTS",
 if sys.platform.startswith("win"):
     ENGINES["windows"] = "Windows voices"
 # Las claves identifican la sección; el texto mostrado sale de `_titulo_seccion`.
-SECCIONES = ("General", "Audio", "Sonido robot", "Atajos", "Use in other apps", "Voices")
+SECCIONES = ("General", "Audio", "Sonido robot", "Atajos", "Use in other apps", "Voices", "Mobile")
 
 
 def _titulo_seccion(clave):
     """Nombre traducido de una sección (se evalúa al construir la ventana)."""
     return {"General": t("General"), "Audio": t("Audio"),
             "Sonido robot": t("Robot sound"), "Atajos": t("Shortcuts"),
-            "Use in other apps": t("Use in other apps"), "Voices": t("Voices")}[clave]
+            "Use in other apps": t("Use in other apps"), "Voices": t("Voices"),
+            "Mobile": t("Mobile")}[clave]
 
 
 def app_guides():
@@ -165,8 +166,60 @@ class AjustesMixin:
         self._build_robot(self._sections["Sonido robot"])
         self._build_atajos(self._sections["Atajos"])
         self._build_other_apps(self._sections["Use in other apps"])
+        self._build_mobile(self._sections["Mobile"])
         self._show_section(seccion)
         tk.Misc.focus_set(self._nav_btns[seccion])
+
+    def _build_mobile(self, parent):
+        self._s_titulo(parent, t("Mobile"))
+        self._s_etiqueta(parent, t("Allow devices on your local network to control MultiVoice. Share the address only with people you trust."), True)  # noqa: E501
+        self._s_etiqueta(parent, t("Port"))
+        self.mobile_port = ctk.CTkEntry(parent, width=130)
+        self.mobile_port.insert(0, str(self.cfg.get("mobile_port", 8765)))
+        self.mobile_port.pack(anchor="w", padx=24, pady=4)
+        self.mobile_button = ctk.CTkButton(parent, text=t("Stop mobile server") if self.mobile_server else t("Start mobile server"), command=self._mobile_toggle)  # noqa: E501
+        self.mobile_button.pack(anchor="w", padx=24, pady=8)
+        self.mobile_info = self._s_etiqueta(parent, "")
+        self.mobile_regenerate = ctk.CTkButton(parent, text=t("Regenerate access code"), command=self._mobile_regenerate)  # noqa: E501
+        self.mobile_regenerate.pack(anchor="w", padx=24, pady=8)
+        self._mobile_display()
+
+    def _mobile_display(self):
+        import movil
+        server = self.mobile_server
+        if server:
+            address = f"http://{movil.direccion_local()}:{server.puerto}/?code={server.codigo}"
+            self.mobile_info.configure(text=t("Address: {address}\nAccess code: {code}", address=address, code=server.codigo))  # noqa: E501
+        else:
+            self.mobile_info.configure(text=t("Mobile server is off"))
+        self.mobile_regenerate.configure(state="normal" if server else "disabled")
+
+    def _mobile_toggle(self):
+        import movil
+        if self.mobile_server:
+            self.mobile_server.cerrar()
+            self.mobile_server = None
+            while not self.mobile_commands.empty():
+                self.mobile_commands.get_nowait()
+            self.mobile_button.configure(text=t("Start mobile server"))
+        else:
+            try:
+                port = int(self.mobile_port.get())
+                if not 1 <= port <= 65535:
+                    raise ValueError()
+                self.mobile_server = movil.ServidorMovil(lambda action, value: self.mobile_commands.put((action, value)), self.cfg.get("language", "en"), puerto=port)  # noqa: E501
+                self.cfg["mobile_port"] = port
+                self._save_soon()
+                self.mobile_button.configure(text=t("Stop mobile server"))
+            except (ValueError, OSError):
+                self.mobile_info.configure(text=t("Could not start the server. Check the port and try again."))
+                return
+        self._mobile_display()
+
+    def _mobile_regenerate(self):
+        if self.mobile_server:
+            self.mobile_server.regenerar()
+            self._mobile_display()
 
     def _show_section(self, nombre):
         c = self._col
@@ -204,6 +257,7 @@ class AjustesMixin:
                 label.configure(wraplength=width)
 
         tk.Misc.bind(label, "<Configure>", wrap, add="+")
+        return label
 
     def _s_check(self, parent, txt, var, key):
         def cambio():
@@ -517,7 +571,7 @@ class AjustesMixin:
     def _build_other_apps(self, p):
         self._s_titulo(p, t("Use in other apps"))
         self._s_etiqueta(p, t("Discord, Telegram, WhatsApp and any app that lets you pick a microphone"))
-        self._s_etiqueta(p, t("Select 🎤 on Linux or CABLE Output on Windows as the microphone. MultiVoice must stay open. Calls on a mobile phone cannot use this computer's virtual microphone."), ayuda=True)  # noqa: E501
+        self._s_etiqueta(p, t("Select 🎤 on Linux or CABLE Output on Windows as the microphone. MultiVoice must stay open. Calls on a mobile phone cannot use this computer's virtual microphone."), ayuda=True)  # noqa: E501  # noqa: E501
         guides = app_guides()
         for name, description in guides:
             self._s_etiqueta(p, name)

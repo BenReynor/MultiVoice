@@ -493,6 +493,9 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
         accesibilidad.instalar(self)
         avance(t("Reading your settings…"), 0.05)
         self._save_job = None
+        self.mobile_server = None
+        self.mobile_commands = queue.Queue()
+        self._mobile_timer = self.root.after(200, self._mobile_poll)
         self._update_poll_job = None
         self.theme, self.mode = temas.traducir_nombre(
             self.cfg.get("theme"), self.cfg.get("theme_mode"))
@@ -1429,7 +1432,40 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
         except (OSError, ValueError, RuntimeError):
             self.real_mic_error = True
 
+    def _mobile_poll(self):
+        import frases
+        import soundboard
+        server = self.mobile_server
+        if server:
+            phrases = [(cat, i, item["text"]) for cat, group in frases.asegurar(self.cfg).items() for i, item in enumerate(group)]  # noqa: E501
+            profiles = perfiles.nombres(self.cfg)
+            sounds = soundboard.sonidos(self.cfg)
+            server.actualizar({"phrases": [p[2] for p in phrases], "profiles": profiles,
+                               "sounds": [s["name"] for s in sounds],
+                               "active": self.cfg.get("active_profile", "")})
+            while not self.mobile_commands.empty():
+                action, value = self.mobile_commands.get_nowait()
+                if action == "speak":
+                    job = self.build_job(value)
+                    job["queue"] = self.queue_var.get()
+                    self.worker.enqueue(job)
+                elif action == "stop":
+                    self.worker.stop()
+                elif action == "phrase" and value < len(phrases):
+                    self.decir_frase(*phrases[value][:2])
+                elif action == "profile" and value < len(profiles):
+                    self.apply_profile(profiles[value])
+                    self._refresh_profiles()
+                elif action == "sound" and value < len(sounds):
+                    self.sb_reproducir(value)
+        self._mobile_timer = self.root.after(200, self._mobile_poll)
+
     def on_close(self):
+        if getattr(self, "_mobile_timer", None) is not None:
+            self.root.after_cancel(self._mobile_timer)
+        if getattr(self, "mobile_server", None):
+            self.mobile_server.cerrar()
+            self.mobile_server = None
         self._stop_cola_timer()
         if self._update_poll_job is not None:
             self.root.after_cancel(self._update_poll_job)

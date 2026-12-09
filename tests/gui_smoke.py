@@ -415,7 +415,11 @@ root.update()
 win = app.settings_win
 assert win.winfo_exists() and isinstance(win, ctk.CTkToplevel), "Ajustes no es modal"
 assert win.winfo_toplevel() is win and win is not root
-assert list(app._sections) == ["General", "Audio", "Sonido robot", "Atajos", "Use in other apps", "Voices"]
+assert list(app._sections) == ["General", "Audio", "Sonido robot", "Atajos", "Use in other apps", "Voices", "Mobile"]
+assert app.mobile_server is None
+app._show_section("Mobile")
+assert app.mobile_info.cget("text") == t("Mobile server is off")
+app._show_section("General")
 assert app.settings_engine_menu.get() == mv.ENGINES["edge"], "motor vacío en Ajustes"
 update_check, = [widget for widget in app._sections["General"].winfo_children()
                  if isinstance(widget, ctk.CTkCheckBox)

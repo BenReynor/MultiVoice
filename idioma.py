@@ -14,6 +14,22 @@ _idioma = POR_DEFECTO
 
 # inglés → español
 _ES = {
+    "Speak": "Hablar",
+    "Stop": "Callar",
+    "Quick phrases": "Frases rápidas",
+    "Soundboard": "Sonidos",
+    "Mobile control": "Control móvil",
+    "Type your text": "Escribe tu texto",
+    "Connection error": "Error de conexión",
+    "Mobile": "Móvil",
+    "Allow devices on your local network to control MultiVoice. Share the address only with people you trust.": "Permite controlar MultiVoice desde dispositivos de tu red local. Comparte la dirección solo con personas de confianza.",  # noqa: E501
+    "Port": "Puerto",
+    "Start mobile server": "Iniciar servidor móvil",
+    "Stop mobile server": "Detener servidor móvil",
+    "Regenerate access code": "Regenerar código de acceso",
+    "Address: {address}\nAccess code: {code}": "Dirección: {address}\nCódigo de acceso: {code}",
+    "Mobile server is off": "El servidor móvil está apagado",
+    "Could not start the server. Check the port and try again.": "No se pudo iniciar el servidor. Comprueba el puerto e inténtalo de nuevo.",  # noqa: E501
     "Audio cache limit": "Límite de caché de audio",
     "Clear audio cache": "Vaciar caché",
     "Text size": "Tamaño del texto",
