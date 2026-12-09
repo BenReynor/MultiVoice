@@ -50,6 +50,10 @@ Hablar y la gente escucha la voz elegida.
 | `packs.py` / `pack_ui.py` | Paquetes `.mvpack` para compartir perfiles, efectos, frases y sonidos (ZIP validado y acotado) |
 | `avatar.py` | Ventana de avatar PNGTuber que abre la boca con el nivel del audio |
 | `pulsar_hablar.py` | Pulsar para hablar automático (pynput, solo si se activa) |
+| `voz_vivo.py` | Voz en vivo en Linux: aplica efectos al micrófono real y lo envía al micrófono virtual |
+| `traduccion.py` | Traducción antes de hablar, conservación de etiquetas y elección de voz para el idioma de destino |
+| `movil.py` | Servidor HTTP local y página de control desde el móvil con código de acceso |
+| `chat.py` | Lector de chat: filtra mensajes, asigna voces a autores y gestiona su cola |
 | `instancia.py` / `atajo.py` / `decir_rapido.py` | Instancia única, órdenes `--decir`, `--callar`, `--frase`, `--perfil` y la cajita «Decir» siempre encima |
 | `setup_wizard.py` | Asistente de primer uso y prueba del micrófono virtual por señal |
 | `vb_cable_guide.py` | Guía para instalar y detectar VB-CABLE en Windows |

@@ -199,7 +199,7 @@ rechazo. Las pruebas usan dobles: nada de audio real, red real ni `pactl`.
 - [x] Lector de chat
   criterio: modo «Lector de chat» (apagado por defecto) con una API local en el mismo servidor del móvil (`POST /api/chat` con autor y texto, mismo código de acceso) para que otras herramientas (un bot de Discord, ARGUS, Streamer.bot, un script) envíen mensajes a leer; cada autor recibe una voz fija elegida de una lista configurable (o la del perfil), opción de decir «Autor dice:» antes; filtros configurables: longitud máxima, quitar enlaces y emojis (limpiar_texto), palabras bloqueadas, autores ignorados y máximo de mensajes en cola (los sobrantes se descartan con un contador visible); el botón Callar vacía también la cola del chat; Ajustes muestra un ejemplo con curl; tests de la API, la asignación estable de voces y cada filtro
 
-- [B] Documentación de la FASE 8
+- [x] Documentación de la FASE 8
   criterio: README.md y README.es.md explican Voz en vivo (y que en Windows aún no está), Traducir, Control desde el móvil (con aviso de usarlo solo en redes de confianza) y Lector de chat (con el ejemplo de curl); CONTEXTO.md con los módulos nuevos; textos nuevos de la interfaz en inglés con `t()` y su traducción en el catálogo español
 
 Verificación manual:
