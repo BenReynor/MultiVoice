@@ -42,11 +42,11 @@ def setup_virtual_mic():
             _pactl("unload-module", i)
         ids = []
         r = _pactl("load-module", "module-null-sink",
-                   f"sink_name={MIC_SINK}",
-                   "sink_properties=device.master_volume=1.0,sink_dont_move=yes",
-                   "sample_spec=s16le=2ch=48000Hz")
-        if r.returncode == 0:
-            ids.append(r.stdout.strip())
+                   f"sink_name={MIC_SINK}", "rate=48000", "channels=2",
+                   'sink_properties="device.master_volume=1.0 sink_dont_move=yes"')
+        if r.returncode:
+            return ids
+        ids.append(r.stdout.strip())
         r = _pactl("load-module", "module-remap-source",
                    f"source_name={MIC_SOURCE}",
                    f"master={MIC_SINK}.monitor",

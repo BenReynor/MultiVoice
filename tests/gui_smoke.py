@@ -8,6 +8,8 @@ import tempfile
 import time
 import tkinter as tk
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
 IDIOMA = os.environ.get("MV_SMOKE_LANG")
 # The Windows CI runner never hands the keyboard focus to a secondary window,
@@ -512,6 +514,71 @@ app.open_settings("Audio")
 fallback_menu, = [widget for widget in app.audio_settings.winfo_children()
                   if isinstance(widget, ctk.CTkOptionMenu)]
 assert fallback_menu.get() == fallback_label
+
+# Voz en vivo: selecciona efectos del catálogo y aplícalos al proceso en marcha.
+def descendants(parent):
+    for widget in parent.winfo_children():
+        yield widget
+        yield from descendants(widget)
+
+
+def find_control(parent, kind, text):
+    return next((w for w in descendants(parent)
+                 if isinstance(w, kind) and w.cget("text") == text), None)
+
+
+live_check = find_control(app.settings_win, ctk.CTkCheckBox, t("Live voice"))
+assert not live_check.get() and live_check.cget("state") == "disabled"
+if sys.platform.startswith("linux"):
+    app.settings_win.destroy()
+    starts = []
+
+    def start_live(source, chain, volume):
+        starts.append((source, chain, volume))
+        fake_live.process = SimpleNamespace(poll=lambda: None)
+
+    fake_live = SimpleNamespace(process=None, start=start_live,
+                                stop=lambda: setattr(fake_live, "process", None))
+    programs = {"pactl", "ffmpeg", "paplay"}
+    with (patch.object(app, "mic_ids", ["1", "2"]),
+          patch.object(mv.voz_vivo, "shutil",
+                       SimpleNamespace(which=lambda name: name if name in programs else None)),
+          patch.object(mv.voz_vivo, "subprocess",
+                       SimpleNamespace(run=lambda *a, **kw: SimpleNamespace(returncode=0, stdout=" DE pulse"))),
+          patch.object(mv.virtualmic, "_pactl",
+                       return_value=SimpleNamespace(returncode=0, stdout="Server Name: pulseaudio")),
+          patch.object(mv.virtualmic, "list_real_microphones", return_value=["test-mic"]),
+          patch.object(app, "live_voice", fake_live)):
+        app.open_settings("Audio")
+        live_check = find_control(app.settings_win, ctk.CTkCheckBox, t("Live voice"))
+        assert not live_check.get() and live_check.cget("state") == "normal"
+        live_check.toggle()
+        assert live_check.get() and starts[-1][0] == "test-mic"
+        old_chain = starts[-1][1]
+        profile_effects = app.cfg["profiles"]["Robot"]["efectos"].copy()
+        edit = find_control(app.settings_win, ctk.CTkButton, t("Edit live effects"))
+        edit.invoke()
+        editor, = [w for w in app.settings_win.winfo_children() if isinstance(w, ctk.CTkToplevel)]
+        speed = find_control(editor, ctk.CTkButton, t("Speed"))
+        assert speed.cget("state") == "disabled"
+        assert find_control(editor, ctk.CTkLabel,
+                            t("Changing speed changes the duration of the live audio stream."))
+        category, effect = [w for w in descendants(editor) if isinstance(w, ctk.CTkOptionMenu)]
+        assert t("Speed") not in effect.cget("values")
+        category._dropdown_callback(t("Devices"))
+        effect._dropdown_callback(t("Telephone"))
+        find_control(editor, ctk.CTkButton, t("Add effect")).invoke()
+        find_control(editor, ctk.CTkButton, t("Apply live effects")).invoke()
+        assert not editor.winfo_exists() and live_check.get()
+        assert starts[-1][1] == old_chain + [{"id": "telefono", "intensidad": 50}]
+        assert len(starts) == 2
+        assert app.cfg["profiles"]["Robot"]["efectos"] == profile_effects
+        live_check.toggle()
+        assert not live_check.get() and fake_live.process is None
+elif sys.platform.startswith("win"):
+    assert find_control(app.settings_win, ctk.CTkLabel,
+                        t("Live voice is only available on Linux with PulseAudio or PipeWire."))
+
 # Capturar la tecla de pulsar para hablar: Esc cancela (no se asigna ni cierra Ajustes).
 ptt = app.ptt_key_button
 if TECLADO_EN_VENTANAS and str(ptt.cget("state")) != "disabled":

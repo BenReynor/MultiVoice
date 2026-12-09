@@ -14,6 +14,45 @@ _idioma = POR_DEFECTO
 
 # inglés → español
 _ES = {
+    "Install paplay to send synthesized speech to the virtual microphone.":
+        "Instala paplay para enviar la voz sintetizada al micrófono virtual.",
+    "Live voice": "Voz en vivo",
+    "Edit live effects": "Editar efectos en vivo",
+    "Apply live effects": "Aplicar efectos en vivo",
+    "Changing speed changes the duration of the live audio stream.":
+        "Cambiar la velocidad altera la duración del audio en directo.",
+    (
+        'Live voice is only available on Linux with PulseAudio or PipeWire.'
+    ): (
+        'Voz en vivo solo está disponible en Linux con PulseAudio o PipeWire.'
+    ),
+    (
+        'Live voice requires PulseAudio or PipeWire, a virtual microphone and system'
+        ' FFmpeg.'
+    ): (
+        'Voz en vivo necesita PulseAudio o PipeWire, un micrófono virtual y FFmpeg '
+        'del sistema.'
+    ),
+    (
+        'System FFmpeg must support PulseAudio input and output.'
+    ): (
+        'FFmpeg del sistema debe admitir entrada y salida PulseAudio.'
+    ),
+    (
+        'Live voice requires a running PulseAudio or PipeWire server.'
+    ): (
+        'Voz en vivo necesita un servidor PulseAudio o PipeWire activo.'
+    ),
+    (
+        'Could not start live voice. Check FFmpeg and the audio server.'
+    ): (
+        'No se pudo iniciar Voz en vivo. Comprueba FFmpeg y el servidor de audio.'
+    ),
+    (
+        'Live voice stopped. Check FFmpeg and the audio server.'
+    ): (
+        'Voz en vivo se detuvo. Comprueba FFmpeg y el servidor de audio.'
+    ),
     "Chat reader": "Lector de chat",
     "Enable chat reader": "Activar lector de chat",
     "Say author before message": "Decir el autor antes del mensaje",

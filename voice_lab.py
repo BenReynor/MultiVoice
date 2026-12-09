@@ -1,4 +1,4 @@
-"""Editor for the active profile's ordered effect chain."""
+"""Editor for ordered profile and live microphone effect chains."""
 import copy
 import tkinter as tk
 from tkinter import messagebox
@@ -7,6 +7,7 @@ import customtkinter as ctk
 
 import efectos
 import perfiles
+import voz_vivo
 from idioma import t
 
 PRESETS = {
@@ -21,21 +22,25 @@ PRESETS = {
 
 
 class VoiceLab:
-    def __init__(self, app):
+    def __init__(self, app, live_button=None):
         self.app = app
+        self.live = live_button is not None
+        self.opener = live_button if self.live else app.voice_lab_button
+        self.parent = live_button.winfo_toplevel() if self.live else app.root
         self.profile = app.cfg.get('active_profile', '')
         profile = perfiles.cargar(app.cfg, self.profile)
-        if not profile:
+        if not profile and not self.live:
             messagebox.showinfo(t('Voice lab'), t('Select or create a profile first.'), parent=app.root)
             self.win = None
             return
-        self.chain = copy.deepcopy(profile.get('efectos', []))
-        self.catalog = efectos.catalogo()
-        self.win = ctk.CTkToplevel(app.root)
-        self.win.title(t('Voice lab'))
+        self.chain = copy.deepcopy(app.live_voice_effects() if self.live else profile.get('efectos', []))
+        self.catalog = voz_vivo.disponibles() if self.live else efectos.catalogo()
+        title = t('Voice lab') + ' · ' + (t('Live voice') if self.live else self.profile)
+        self.win = ctk.CTkToplevel(self.parent)
+        self.win.title(title)
         self.win.geometry('760x650')
         self.win.minsize(660, 460)
-        self.win.transient(app.root)
+        self.win.transient(self.parent)
         self.win.protocol('WM_DELETE_WINDOW', self.close)
         self.win.bind('<Escape>', lambda event: self.close())
         app._reg(self.win, lambda w: w.configure(fg_color=app._col('--bg')))
@@ -43,7 +48,7 @@ class VoiceLab:
         content.pack(fill='both', expand=True)
         inset = app._px('--sp-5', 18)
         gap = app._px('--sp-2', 6)
-        self._label(content, t('Voice lab') + ' · ' + self.profile,
+        self._label(content, title,
                     size=app._px('--fs-xl', 20), bold=True).pack(anchor='w', padx=inset, pady=(inset, gap))
         self._label(content, t('Effects are applied from top to bottom.'),
                     color='--text-2').pack(anchor='w', padx=inset)
@@ -61,6 +66,17 @@ class VoiceLab:
         self.add_button = self._button(bar, t('Add effect'), self.add_selected)
         self.add_button.grid(row=1, column=2, sticky='ew')
         self._category(self.categories[0])
+        if self.live:
+            for item in efectos.catalogo():
+                reason = voz_vivo.NO_EN_DIRECTO.get(item['id'])
+                if reason:
+                    row = ctk.CTkFrame(content, fg_color='transparent')
+                    row.pack(fill='x', padx=inset, pady=gap)
+                    disabled = self._button(row, item['nombre'], None, width=100)
+                    disabled.configure(state='disabled')
+                    disabled.pack(side='left', padx=(0, gap))
+                    self._label(row, t(reason), color='--text-2', anchor='w', justify='left',
+                                wraplength=360).pack(side='left', fill='x', expand=True)
         presets = ctk.CTkFrame(content, fg_color='transparent')
         presets.pack(fill='x', padx=inset)
         self._label(presets, t('Presets')).pack(anchor='w')
@@ -83,16 +99,21 @@ class VoiceLab:
         self.status.pack(anchor='w', padx=inset)
         actions = ctk.CTkFrame(content, fg_color='transparent')
         actions.pack(fill='x', padx=inset, pady=(0, inset))
-        self._button(actions, t('▶ Test phrase'), lambda: self.preview(False)).pack(side='left', padx=(0, gap))
-        self._button(actions, t('▶ Current text'), lambda: self.preview(True)).pack(side='left')
-        self._button(actions, t('Save to profile'), self.save, accent=True).pack(side='right')
+        if self.live:
+            self._button(actions, t('Apply live effects'), self.save_live, accent=True).pack(side='right')
+        else:
+            self._button(actions, t('▶ Test phrase'), lambda: self.preview(False)).pack(side='left', padx=(0, gap))
+            self._button(actions, t('▶ Current text'), lambda: self.preview(True)).pack(side='left')
+            self._button(actions, t('Save to profile'), self.save, accent=True).pack(side='right')
         self.render()
         self.win.grab_set()
         tk.Misc.focus_set(self.category)
 
     def close(self):
         self.win.destroy()
-        tk.Misc.focus_set(self.app.voice_lab_button)
+        if self.live:
+            self.parent.grab_set()
+        tk.Misc.focus_set(self.opener)
 
     def _label(self, parent, text, color='--text', size=None, bold=False, **kwargs):
         label = ctk.CTkLabel(parent, text=text, font=self.app.font(size, bold), **kwargs)
@@ -198,4 +219,10 @@ class VoiceLab:
         perfiles.guardar(self.app.cfg, self.profile, profile)
         self.app._save_soon()
         self.app.set_status(t('Voice effects saved.'))
+        self.close()
+
+    def save_live(self):
+        self.app.live_effects = voz_vivo.cadena_compatible(self.chain)
+        if self.app.live_voice_var.get():
+            self.app.start_live_voice()
         self.close()

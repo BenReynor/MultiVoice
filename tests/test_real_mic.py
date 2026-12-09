@@ -9,6 +9,27 @@ import multivoice  # noqa: E402
 import virtualmic  # noqa: E402
 
 
+def test_virtual_mic_uses_pulseaudio_module_arguments(monkeypatch):
+    loaded = []
+
+    def pactl(action, *args):
+        if action == "list":
+            return SimpleNamespace(returncode=0, stdout="")
+        module, *options = args
+        loaded.append((module, options))
+        return SimpleNamespace(returncode=0, stdout=f"{len(loaded)}\n")
+
+    monkeypatch.setattr(virtualmic.sys, "platform", "linux")
+    monkeypatch.setattr(virtualmic, "_pactl", pactl)
+    assert virtualmic.setup_virtual_mic() == ["1", "2"]
+    sink, source = loaded
+    assert sink[0] == "module-null-sink"
+    assert {arg.split("=")[0] for arg in sink[1]} == {"sink_name", "rate", "channels", "sink_properties"}
+    assert {"sink_name=virtual-sink", "rate=48000", "channels=2"}.issubset(sink[1])
+    assert source[0] == "module-remap-source"
+    assert {"source_name=virtual-mic", "master=virtual-sink.monitor"}.issubset(source[1])
+
+
 def test_loopback_command_and_volume(monkeypatch):
     calls = []
 
@@ -43,18 +64,19 @@ def test_failure_removes_only_loopback_and_preserves_virtual_mic(monkeypatch):
     assert calls[-1] == ("unload-module", "42")
 
 
-def test_close_unloads_loopback_before_virtual_mic(monkeypatch):
+def test_close_stops_live_voice_and_unloads_loopback_before_virtual_mic(monkeypatch):
     calls = []
     monkeypatch.setattr(multivoice, "teardown_virtual_mic", lambda ids: calls.append(ids))
     app = SimpleNamespace(_stop_cola_timer=lambda: None, _update_poll_job=None,
                           _flush_config=lambda: None,
+                          live_voice=SimpleNamespace(stop=lambda: calls.append("live voice stopped")),
                           worker=SimpleNamespace(stop=lambda: None, running=True,
                                                  q=SimpleNamespace(put=lambda _: None)),
                           real_mic_id="42", mic_ids=["1", "2"], servidor=None,
                           _ordenes_timer=None, atajo_win=None, atajo_callar_win=None,
                           root=SimpleNamespace(destroy=lambda: None))
     multivoice.TTSApp.on_close(app)
-    assert calls == [["42"], ["1", "2"]]
+    assert calls == ["live voice stopped", ["42"], ["1", "2"]]
 
 
 def test_windows_detection_requires_active_capture_and_render(monkeypatch):

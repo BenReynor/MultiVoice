@@ -15,6 +15,7 @@ import idioma
 import piper_local
 import pulsar_hablar
 import virtualmic
+import voz_vivo
 import platform_utils as pu
 from idioma import t
 
@@ -439,6 +440,7 @@ class AjustesMixin:
         self._build_push_to_talk(p)
         self._build_offline_fallback(p)
         self._build_real_mic(p)
+        self._build_live_voice(p)
         self._s_etiqueta(p, t("Library"))
         self._s_check(p, t("Save every spoken audio"), self.auto_save_var,
                       "auto_save")
@@ -479,6 +481,7 @@ class AjustesMixin:
             selected = sources[0]
             self.cfg["real_mic_source"] = selected
         variable = tk.BooleanVar(value=self.cfg.get("include_real_mic", False))
+        self.real_mic_var = variable
         status = ctk.CTkLabel(p, text="", anchor="w", font=self.font(),
                               text_color=self._col("--text-2"))
 
@@ -490,6 +493,8 @@ class AjustesMixin:
 
         def toggle():
             self.cfg["include_real_mic"] = variable.get()
+            if variable.get():
+                self.stop_live_voice()
             apply()
 
         check = ctk.CTkCheckBox(p, text=t("Include my real microphone"),
@@ -499,6 +504,7 @@ class AjustesMixin:
         self._s_etiqueta(p, t("Microphone"))
 
         def select(source):
+            self.stop_live_voice()
             self.cfg["real_mic_source"] = source
             apply()
 
@@ -511,6 +517,37 @@ class AjustesMixin:
         status.pack(fill="x", padx=24)
         if self.real_mic_error:
             status.configure(text=t("Could not include the real microphone. Check the device and audio server."))
+
+    def _build_live_voice(self, p):
+        warning = voz_vivo.aviso(self.mic_ids)
+        if not warning and not virtualmic.list_real_microphones():
+            warning = t("No microphones found")
+
+        def toggle():
+            if self.live_voice_var.get():
+                self.start_live_voice()
+            else:
+                self.stop_live_voice()
+
+        check = ctk.CTkCheckBox(p, text=t("Live voice"), variable=self.live_voice_var,
+                                command=toggle, font=self.font())
+        self._paint_check(check)
+        check.pack(anchor="w", padx=24, pady=4)
+        if warning:
+            check.configure(state="disabled")
+            self._s_etiqueta(p, warning, ayuda=True)
+            return
+
+        def edit():
+            from voice_lab import VoiceLab
+            VoiceLab(self, live_button=edit_button)
+
+        edit_button = self._btn(p, t("Edit live effects"), edit)
+        edit_button.pack(anchor="w", padx=24, pady=4)
+        status = ctk.CTkLabel(p, textvariable=self.live_voice_status, anchor="w",
+                              justify="left", wraplength=420, font=self.font(),
+                              text_color=self._col("--text-2"))
+        status.pack(fill="x", padx=24)
 
     def _build_push_to_talk(self, p):
         self._s_etiqueta(p, t("Push-to-talk key"))

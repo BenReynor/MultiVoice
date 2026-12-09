@@ -56,6 +56,7 @@ from selector_voz import SelectorVozMixin, VoiceButton
 from piper_ui import PiperMixin
 from virtualmic import setup_virtual_mic, teardown_virtual_mic
 import virtualmic
+import voz_vivo
 
 CONFIG_DIR = pu.config_dir()
 CONFIG_PATH = os.path.join(CONFIG_DIR, "config.json")
@@ -525,6 +526,10 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
         self.mic_ids = setup_virtual_mic()
         self.real_mic_id = None
         self.real_mic_error = False
+        self.live_voice = voz_vivo.VozVivo()
+        self.live_voice_var = tk.BooleanVar(master=root, value=False)
+        self.live_voice_status = tk.StringVar(master=root)
+        self.live_effects = None
         if sys.platform.startswith("linux") and self.cfg.get("include_real_mic"):
             self._apply_real_mic()
 
@@ -911,7 +916,7 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
                                    tooltip=t("Speak the current tab (Ctrl+Enter)"))
         self.btn_speak.pack(side="left", fill="x", expand=True)
         self.btn_stop = self._btn(actions, t("⏹ Stop"),
-                                  lambda: self.worker.stop(), height=h + 16)
+                                  self.callar, height=h + 16)
         self.btn_stop.pack(side="left", padx=(8, 0))
         self.btn_save = self._btn(actions, t("💾 Save"), self.save_audio,
                                   height=h + 16)
@@ -1459,7 +1464,7 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
                     job["queue"] = self.queue_var.get()
                     self.worker.enqueue(job)
                 elif action == "stop":
-                    self.worker.stop()
+                    self.callar()
                 elif action == "phrase" and value < len(phrases):
                     self.decir_frase(*phrases[value][:2])
                 elif action == "profile" and value < len(profiles):
@@ -1489,7 +1494,70 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
             label.configure(text=t("Chat messages dropped: {count}", count=self.chat_reader.dropped))
         self._mobile_timer = self.root.after(200, self._mobile_poll)
 
+    def callar(self):
+        self.worker.stop()
+        self.stop_live_voice()
+
+    def live_voice_effects(self):
+        if self.live_effects is not None:
+            return self.live_effects
+        profile = perfiles.cargar(self.cfg, self.cfg.get("active_profile", "")) or {}
+        return voz_vivo.cadena_compatible(profile.get("efectos", []))
+
+    def start_live_voice(self):
+        sources = virtualmic.list_real_microphones()
+        if not sources:
+            self.stop_live_voice()
+            self.live_voice_status.set(t("No microphones found"))
+            return
+        source = self.cfg.get("real_mic_source")
+        if source not in sources:
+            source = sources[0]
+        raw_mic = self.cfg.get("include_real_mic", False)
+        self.cfg["include_real_mic"] = False
+        self._apply_real_mic()
+        try:
+            self.live_voice.start(source, self.live_voice_effects(),
+                                  self.cfg.get("real_mic_volume", 100))
+        except (OSError, ValueError):
+            self.stop_live_voice()
+            self.cfg["include_real_mic"] = raw_mic
+            self._apply_real_mic()
+            self.live_voice_status.set(t("Could not start live voice. Check FFmpeg and the audio server."))
+            return
+
+        self.cfg["real_mic_source"] = source
+        self.real_mic_var.set(False)
+        self.live_voice_var.set(True)
+        self.live_voice_status.set("")
+        self._save_soon()
+        self._poll_live_voice(self.live_voice.process)
+
+    def _poll_live_voice(self, process):
+        if process is not self.live_voice.process:
+            return
+        if process.poll() is None:
+            self.root.after(500, self._poll_live_voice, process)
+            return
+        self.stop_live_voice()
+        message = t("Live voice stopped. Check FFmpeg and the audio server.")
+        self.live_voice_status.set(message)
+        self.set_status(message)
+
+    def stop_live_voice(self):
+        live = getattr(self, "live_voice", None)
+        if live:
+            live.stop()
+        variable = getattr(self, "live_voice_var", None)
+        if variable:
+            variable.set(False)
+        status = getattr(self, "live_voice_status", None)
+        if status:
+            status.set("")
+
+
     def on_close(self):
+        TTSApp.stop_live_voice(self)
         if getattr(self, "_mobile_timer", None) is not None:
             self.root.after_cancel(self._mobile_timer)
         if getattr(self, "mobile_server", None):

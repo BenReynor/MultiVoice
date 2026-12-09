@@ -25,6 +25,7 @@ import efectos
 from idioma import t
 import piper_local
 import platform_utils
+from virtualmic import MIC_SINK
 
 ROBOT_VOICE = "🤖 Robot Sound"
 SAMPLE_RATE = 48000
@@ -417,6 +418,20 @@ def get_default_sink():
     return (r.stdout or "").strip() if r.returncode == 0 else ""
 
 
+def _linux_player(target, wav_path=None):
+    """Play a WAV file or read the continuous player's raw PCM from stdin."""
+    if shutil.which("paplay"):
+        command = ["paplay", "--device=" + target]
+        if wav_path is None:
+            command += ["--raw", "--format=s16le", "--rate=48000", "--channels=2"]
+            return command
+    else:
+        command = ["pw-play", "--target=" + target]
+        if wav_path is None:
+            return command + ["--raw", "--format=s16", "--rate=48000", "--channels=2", "-"]
+    return command + [os.fspath(wav_path)]
+
+
 # Virtual cable names per system (substring, case-insensitive)
 VIRTUAL_DEVICE_HINTS = {
     "win32": ["cable input", "vb-audio", "voicemeeter"],
@@ -532,20 +547,20 @@ def play_wav(wav_path, escuchar=True, hay_virtual=True, local_only=False):
     """Play the audio.
 
     Linux: to the virtual microphone (if it exists) and, if `escuchar`, to
-    the speakers, with pw-play. Windows: to the virtual cable (if installed)
+    the speakers, through PulseAudio or PipeWire. Windows: to the virtual cable (if installed)
     and, if `escuchar`, to the speakers, with sounddevice.
     """
     if sys.platform.startswith("linux"):
         procs = []
         for salida in (["normal"] if local_only else plan_salidas(True, hay_virtual, escuchar)):
             if salida == "virtual":
-                target = "virtual-sink"
+                target = MIC_SINK
             else:
                 target = get_default_sink()
                 if not target:
                     continue
             procs.append(subprocess.Popen(
-                ["pw-play", "--target=" + target, wav_path],
+                _linux_player(target, wav_path),
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
         return procs
 
@@ -650,11 +665,10 @@ class ContinuousPlayer:
         self.closed = False
         if sys.platform.startswith('linux'):
             for output in (['normal'] if local_only else plan_salidas(True, hay_virtual, escuchar)):
-                target = 'virtual-sink' if output == 'virtual' else get_default_sink()
+                target = MIC_SINK if output == 'virtual' else get_default_sink()
                 if target:
                     self.outputs.append(subprocess.Popen(
-                        ['pw-play', '--target=' + target, '--raw', '--format=s16',
-                         '--rate=48000', '--channels=2', '-'], stdin=subprocess.PIPE,
+                        _linux_player(target), stdin=subprocess.PIPE,
                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
         else:
             import sounddevice as sd
