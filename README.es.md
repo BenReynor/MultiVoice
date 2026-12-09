@@ -128,6 +128,56 @@ Abre **Ajustes → Usar en otras apps** para consultar las instrucciones y la di
 
 Escribe un texto, pulsa **🔊 Hablar** (o Enter) y la voz sale por el micrófono virtual.
 
+## Voz en vivo y traducción
+
+En Linux, **Ajustes → Audio → Voz en vivo** envía el micrófono real al
+micrófono virtual con efectos compatibles de Voice lab, junto con la voz
+sintetizada. Selecciona un micrófono y usa **Editar efectos en vivo** para
+configurarlos. Requiere PulseAudio o PipeWire, un micrófono virtual, FFmpeg del
+sistema con entrada y salida PulseAudio y `paplay` (o `pw-play` con PipeWire).
+Está apagada por defecto y aún no está disponible en Windows. **Callar**
+también apaga Voz en vivo.
+
+Selecciona un perfil de voz y usa **Traducir a…** para introducir un código de
+idioma, por ejemplo `en` para inglés. Déjalo vacío para desactivar la traducción.
+Si la voz del perfil habla otro idioma, MultiVoice busca primero una voz
+favorita en el idioma de destino y luego una voz Edge. Por defecto usa el
+traductor de Google. Para usar LibreTranslate, introduce la URL del servidor y,
+si hace falta, la clave API en **Ajustes → Audio**. Si la traducción falla,
+MultiVoice lee el texto original y avisa una sola vez.
+
+## Control desde el móvil y lector de chat
+
+En **Ajustes → Móvil**, elige un puerto (por defecto 8765) y pulsa **Iniciar
+servidor móvil**. El servidor está apagado por defecto. Abre la dirección
+mostrada desde un dispositivo de la misma red. La dirección contiene el código
+de acceso. La página permite decir texto, elegir un perfil, reproducir frases
+rápidas y sonidos, y callar. Regenera el código en Ajustes para invalidar el
+anterior.
+
+**Úsalo solo en redes de confianza.** El servidor usa HTTP sin cifrar, por lo
+que otras personas de la red pueden observar la dirección, el código y los
+mensajes. Comparte la dirección solo con personas de confianza y detén el
+servidor al terminar.
+
+El **Lector de chat**, también en Ajustes → Móvil, está apagado por defecto.
+Marca **Activar lector de chat** y pulsa **Guardar ajustes del chat**. Con el
+servidor móvil en marcha, los scripts y bots pueden enviar mensajes a
+`POST /api/chat` con el mismo código. Configura nombres o identificadores de voz
+para asignar una voz estable a cada autor (deja la lista vacía para usar el
+perfil activo), el anuncio del autor, la longitud, eliminación de enlaces y
+emojis, palabras bloqueadas, autores ignorados y límite de cola. Los mensajes
+sobrantes se cuentan como descartados; Callar también vacía la cola del chat.
+
+Por ejemplo, ejecuta esto en el ordenador de MultiVoice, sustituyendo
+`ACCESS_CODE` por el código actual y `8765` por el puerto configurado:
+
+```bash
+curl -X POST http://127.0.0.1:8765/api/chat \
+  -H 'X-Access-Code: ACCESS_CODE' -H 'Content-Type: application/json' \
+  -d '{"author":"Alice","text":"Hola"}'
+```
+
 ## Atajo global
 
 `multivoice --decir` pide a la MultiVoice abierta que muestre una cajita siempre visible: escribe, pulsa Enter y se dice. Para usarlo desde cualquier app, asígnalo a una tecla:

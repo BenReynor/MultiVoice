@@ -128,6 +128,53 @@ Open **Settings → Use in other apps** for individual instructions, including p
 
 Type some text, press **🔊 Speak** (or Enter) and the voice goes out through the virtual mic.
 
+## Live voice and translation
+
+On Linux, **Settings → Audio → Live voice** sends your real microphone through
+live Voice lab effects to the virtual microphone, alongside synthesized speech.
+Select a microphone and use **Edit live effects** to configure compatible
+effects. It requires PulseAudio or PipeWire, a virtual microphone, system
+FFmpeg with PulseAudio input and output support, and `paplay` (or `pw-play`
+with PipeWire). Live voice is off by default and is not yet available on
+Windows. **Stop** also turns off Live voice.
+
+Select a voice profile and use **Translate to…** to enter a target language code,
+such as `es` for Spanish. Leave it empty to disable translation. If the profile's
+voice speaks a different language, MultiVoice tries a favorite voice in the
+target language first, then an Edge voice. MultiVoice uses Google Translate by
+default. To use LibreTranslate, enter its server URL and API key if required in
+**Settings → Audio**. If translation fails, MultiVoice reads the original text
+and shows a warning once.
+
+## Mobile control and chat reader
+
+In **Settings → Mobile**, choose a port (default 8765) and select **Start
+mobile server**. The server is off by default. Open the displayed address on a
+device on the same network. The address contains the access code. The page lets
+you speak text, select a profile, play quick phrases and sounds, and stop
+playback. Regenerate the code in Settings to invalidate the previous one.
+
+**Use this only on trusted networks.** The server uses unencrypted HTTP, so
+others on the network can observe the address, access code and messages. Share
+the address only with people you trust and stop the server when finished.
+
+The **Chat reader**, also in Settings → Mobile, is off by default. Select
+**Enable chat reader**, then **Save chat settings**. With the mobile server
+running, scripts and bots can submit messages to `POST /api/chat` with the same
+access code. Configure voice labels or IDs for a stable voice per author (leave
+empty to use the active profile), author announcements, message length, link
+and emoji removal, blocked words, ignored authors and queue limits. Excess
+messages are counted as dropped; Stop clears the chat queue too.
+
+For example, run this on the computer running MultiVoice, replacing `ACCESS_CODE`
+with the current code and `8765` with the configured port:
+
+```bash
+curl -X POST http://127.0.0.1:8765/api/chat \
+  -H 'X-Access-Code: ACCESS_CODE' -H 'Content-Type: application/json' \
+  -d '{"author":"Alice","text":"Hello"}'
+```
+
 ## Global shortcut
 
 `multivoice --decir` asks the open MultiVoice to show a small always-on-top box: type, press Enter and it is spoken. To use it from any app, bind it to a key:
