@@ -196,7 +196,7 @@ rechazo. Las pruebas usan dobles: nada de audio real, red real ni `pactl`.
 - [x] Control desde el móvil
   criterio: Ajustes → Móvil enciende un servidor web en la red local (apagado por defecto, puerto configurable) que sirve una página propia y ligera (sin dependencias externas, adaptada a pantallas pequeñas, en el idioma de la app) para escribir y decir texto, lanzar frases rápidas, elegir perfil, tocar sonidos del soundboard y callar; cada petición exige un código de acceso aleatorio que se muestra en Ajustes junto con la dirección (también como código QR generado sin bibliotecas nuevas, o solo la dirección si no es posible) y que se puede regenerar; límite de longitud del texto y de peticiones por minuto; la página nunca expone la configuración ni archivos del PC; tests del servidor con peticiones reales a 127.0.0.1 (código válido/inválido, cada orden, límites) usando dobles para el audio
 
-- [ ] Lector de chat
+- [x] Lector de chat
   criterio: modo «Lector de chat» (apagado por defecto) con una API local en el mismo servidor del móvil (`POST /api/chat` con autor y texto, mismo código de acceso) para que otras herramientas (un bot de Discord, ARGUS, Streamer.bot, un script) envíen mensajes a leer; cada autor recibe una voz fija elegida de una lista configurable (o la del perfil), opción de decir «Autor dice:» antes; filtros configurables: longitud máxima, quitar enlaces y emojis (limpiar_texto), palabras bloqueadas, autores ignorados y máximo de mensajes en cola (los sobrantes se descartan con un contador visible); el botón Callar vacía también la cola del chat; Ajustes muestra un ejemplo con curl; tests de la API, la asignación estable de voces y cada filtro
 
 - [ ] Documentación de la FASE 8
