@@ -14,6 +14,15 @@ _idioma = POR_DEFECTO
 
 # inglés → español
 _ES = {
+    "Translate to…": "Traducir a…",
+    "Select a profile first": "Selecciona primero un perfil",
+    "Target language code (empty to disable):": "Código del idioma de destino (vacío para desactivar):",
+    "Translation failed; reading the original text": "Falló la traducción; se leerá el texto original",
+    "Translation service": "Servicio de traducción",
+    "Leave the URL empty to use Google Translate.": "Deja la URL vacía para usar el traductor de Google.",
+    "LibreTranslate server URL": "URL del servidor LibreTranslate",
+    "LibreTranslate API key": "Clave API de LibreTranslate",
+
     "Install paplay to send synthesized speech to the virtual microphone.":
         "Instala paplay para enviar la voz sintetizada al micrófono virtual.",
     "Live voice": "Voz en vivo",

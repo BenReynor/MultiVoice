@@ -47,6 +47,7 @@ import frases
 from frases import FrasesMixin
 import pronunciacion
 import limpiar_texto
+import traduccion
 from pronunciacion import PronunciacionMixin
 import soundboard
 from soundboard import SoundboardMixin
@@ -174,6 +175,8 @@ class SpeechWorker:
         self.fallback_config = fallback_config or (lambda: {})
         self.cache = audio_cache.AudioCache(os.path.join(CONFIG_DIR, "audio_cache"))
         self._sin_red_hasta = 0.0
+        self.traductor = traduccion.Traductor()
+        self._translation_warned = False
         # cada trabajo encolado deja una ficha aquí; el trabajo real vive en
         # self.cola (así se puede quitar un elemento que aún espera)
         self.q = queue.Queue()
@@ -240,6 +243,7 @@ class SpeechWorker:
             completado = False
             fallback_job = None
             tag_warnings = []
+            translation_warning = False
             tmp_dir = None
             margin = 0
             try:
@@ -249,6 +253,21 @@ class SpeechWorker:
                 tmp_dir = tempfile.mkdtemp(prefix="multivoice_")
                 cfg = self.fallback_config()
                 stream = None
+                if job.get("translate_to") and job["engine"] != soundboard.MOTOR:
+                    try:
+                        translated = self.traductor.traducir(job["text"], job["translate_to"], cfg)
+                    except Exception:
+                        if not self._translation_warned:
+                            self.status_cb(t("Translation failed; reading the original text"))
+                            self._translation_warned = True
+                            translation_warning = True
+                    else:
+                        favorites = cfg.get("favorite_voices", [])
+                        engines = [engine for engine in ENGINES if favorites and engine != "edge"] + ["edge"]
+                        voices = (voice for engine in engines for voice in tts_engine.list_voices(engine)
+                                  if voice["engine"] == engine)
+                        job = traduccion.elegir_voz(dict(job, text=translated), job["translate_to"],
+                                                    voices, favorites, cfg)
                 if job["engine"] == soundboard.MOTOR:
                     parts = [("file", job["opts"]["file"], None, None)]
                 else:
@@ -374,7 +393,7 @@ class SpeechWorker:
                         self.on_save(fallback_job or job)
                     if tag_warnings:
                         self.status_cb(t("Tag warning: {tags}", tags=", ".join(dict.fromkeys(tag_warnings))))
-                    elif fallback_job is None:
+                    elif fallback_job is None and not translation_warning:
                         self.status_cb(t("✅ Done"))
             except Exception as e:
                 if generation == self.generation:
@@ -428,6 +447,8 @@ class SpeechWorker:
         def run():
             with tempfile.TemporaryDirectory(prefix="multivoice-warm-") as directory:
                 for job in jobs:
+                    if job.get("translate_to"):
+                        continue
                     text = limpiar_texto.quitar_enlaces_markdown(job["text"], cfg)
                     if cfg.get("interpret_tags", True) and etiquetas.PATRON.search(text):
                         segments, _ = etiquetas.analizar(text)
@@ -1227,6 +1248,8 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
         perfil = perfiles.cargar(self.cfg, self.cfg.get("active_profile", "")) or {}
         job["opts"]["efectos"] = perfil.get("efectos", [])
         job["voice_label"] = self.current_voice()["label"]
+        job["voice_language"] = traduccion.idioma_voz(self.current_voice())
+        job["translate_to"] = perfil.get("translate_to", "")
         return job
 
     def _build_job(self, text, widget=None, clear_after=None, voice=None):

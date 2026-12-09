@@ -686,6 +686,27 @@ root.update()
 assert {"Robot", "Narrador"} <= set(app.profile_menu.cget("values"))
 assert app.apply_profile("Robot")
 assert app.current_engine == "robot" and app.metal_slider.get() == 85
+
+
+def set_translation(value):
+    initial = []
+
+    def submit():
+        dialog = next(w for w in root.winfo_children() if isinstance(w, mv.perfiles.simpledialog.Dialog))
+        initial.append(dialog.entry.get())
+        dialog.entry.delete(0, "end")
+        dialog.entry.insert(0, value)
+        dialog.ok()
+
+    root.after(50, submit)
+    app._profile_translation()
+    return initial
+
+
+assert set_translation("en") == [""]
+assert app.build_job("Hola")["translate_to"] == "en"
+assert set_translation("") == ["en"]
+assert app.build_job("Hola")["translate_to"] == ""
 app.profile_menu.set("Robot")
 app._pedir_nombre = lambda *a, **k: "Prueba"
 app.profile_save_new()

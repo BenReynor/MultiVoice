@@ -11,6 +11,7 @@ import copy
 import customtkinter as ctk
 
 import tts_engine
+from traduccion import idioma_voz
 from idioma import t
 
 
@@ -189,7 +190,9 @@ def job_desde_perfil(texto, perfil):
     if "efectos" in perfil:
         opts["efectos"] = copy.deepcopy(perfil["efectos"])
     return {"text": texto, "engine": engine, "opts": opts, "widget": None,
-            "clear_after": None, "voice_label": label}
+            "clear_after": None, "voice_label": label,
+            "voice_language": idioma_voz(voz or {"id": opts.get("voice", "")}),
+            "translate_to": perfil.get("translate_to", "")}
 
 
 class FrasesMixin:

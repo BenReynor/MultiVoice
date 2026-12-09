@@ -5,6 +5,7 @@ La lógica (guardar, renombrar, borrar) trabaja sobre el dict de configuración
 `PerfilesMixin` añade el desplegable y los botones a la barra de voz.
 """
 import copy
+from tkinter import simpledialog
 
 import customtkinter as ctk
 
@@ -51,6 +52,8 @@ def normalizar(datos):
         "volume": _entero(datos.get("volume"), 0, -50, 50),
         "metal": _entero(datos.get("metal"), 0, 0, 100),
     }
+    if datos.get("translate_to"):
+        resultado["translate_to"] = str(datos["translate_to"]).strip().lower()
     if isinstance(datos.get("avatar"), dict):
         resultado["avatar"] = copy.deepcopy(datos["avatar"])
     if "efectos" in datos:
@@ -155,7 +158,22 @@ class PerfilesMixin:
         self.voice_lab_button.pack(side="left", padx=(6, 0))
         self.avatar_button = self._btn(tools, t("Avatar"), self.open_avatar)
         self.avatar_button.pack(side="left", padx=(6, 0))
+        self._btn(parent, t("Translate to…"), self._profile_translation).pack(side="left", padx=4)
         self._refresh_profiles()
+
+    def _profile_translation(self):
+        name = self.cfg.get("active_profile", "")
+        profile = cargar(self.cfg, name)
+        if not profile:
+            self.set_status(t("Select a profile first"))
+            return
+        value = simpledialog.askstring(t("Translate to…"), t("Target language code (empty to disable):"),
+                                       initialvalue=profile.get("translate_to", ""), parent=self.root)
+        if value is None:
+            return
+        profile["translate_to"] = value
+        guardar(self.cfg, name, profile)
+        self._save_soon()
 
     def open_avatar(self):
         from avatar import Avatar
@@ -193,6 +211,7 @@ class PerfilesMixin:
             "volume": self.sliders["volume"].get(),
             "metal": self.metal_slider.get(),
             "push_to_talk_key": anterior.get("push_to_talk_key", ""),
+            "translate_to": anterior.get("translate_to", ""),
         }
 
     def apply_profile(self, nombre):

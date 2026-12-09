@@ -385,8 +385,10 @@ def edge_synth(text, voice, rate, pitch, volume, out_path):
 
 def gtts_synth(text, lang, slow, out_path):
     """Synthesize with gTTS (Google TTS). Returns the path to the final file."""
+    lang, domain = {"en-uk": ("en", "co.uk"), "es-mx": ("es", "com.mx"),
+                    "es-es": ("es", "es")}.get(lang, (lang, "com"))
     return _mp3_to_final(
-        lambda p: gTTS(text=text, lang=lang, slow=slow, timeout=(10, 30)).save(p), out_path)
+        lambda p: gTTS(text=text, lang=lang, tld=domain, slow=slow, timeout=(10, 30)).save(p), out_path)
 
 
 def robot_synth(text, speed, pitch, volume, metal, out_path, voice=ROBOT_VOICE,

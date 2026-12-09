@@ -438,6 +438,7 @@ class AjustesMixin:
         self._s_slider(p, t("Audio cache limit"), "audio_cache_mb", 0, 1000, " MB", 200)
         self._btn(p, t("Clear audio cache"), self.worker.cache.clear).pack(anchor="w", padx=24, pady=4)
         self._build_push_to_talk(p)
+        self._build_translation_settings(p)
         self._build_offline_fallback(p)
         self._build_real_mic(p)
         self._build_live_voice(p)
@@ -599,6 +600,23 @@ class AjustesMixin:
         else:
             self._s_slider(p, t("Push-to-talk margin"), "ptt_margin_ms", 0, 1000,
                            unit=" ms", default=150)
+
+    def _build_translation_settings(self, p):
+        self._s_etiqueta(p, t("Translation service"))
+        self._s_etiqueta(p, t("Leave the URL empty to use Google Translate."), ayuda=True)
+        for label, key in ((t("LibreTranslate server URL"), "libretranslate_url"),
+                           (t("LibreTranslate API key"), "libretranslate_key")):
+            row = ctk.CTkFrame(p, fg_color="transparent")
+            row.pack(fill="x", padx=24, pady=4)
+            ctk.CTkLabel(row, text=label, font=self.font()).pack(side="left", padx=(0, 8))
+            entry = ctk.CTkEntry(row, width=300, font=self.font(), show="*" if key.endswith("key") else "")
+            entry.insert(0, self.cfg.get(key, ""))
+            entry.pack(side="left", fill="x", expand=True)
+            def save(_event, widget=entry, config_key=key):
+                self.cfg[config_key] = widget.get().strip()
+                self._save_soon()
+            entry.bind("<FocusOut>", save)
+            entry.bind("<Return>", save)
 
     def _build_offline_fallback(self, p):
         self._s_etiqueta(p, t("Offline fallback voice"))
