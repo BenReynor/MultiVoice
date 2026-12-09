@@ -187,10 +187,10 @@ Todo con la biblioteca estándar y las dependencias ya instaladas (el agente no
 puede instalar paquetes). Lo no especificado en un criterio NO es motivo de
 rechazo. Las pruebas usan dobles: nada de audio real, red real ni `pactl`.
 
-- [B] Cambiar tu voz en vivo (Linux)
+- [x] Cambiar tu voz en vivo (Linux)
   criterio: nuevo interruptor «Voz en vivo» (apagado por defecto) que pasa el micrófono real por una cadena de efectos del Voice lab y la envía al micrófono virtual, con un proceso ffmpeg (`-f pulse` de entrada y de salida, con opciones de baja latencia) que se para al apagarlo, al cerrar la app o al callar; solo se ofrecen los efectos que funcionan en directo (los que no, salen desactivados con su motivo); mientras está activo la voz sintetizada sigue sonando por el mismo micrófono; en Windows y si falta PulseAudio/PipeWire el interruptor sale desactivado con un aviso claro; tests de la orden ffmpeg construida para cada efecto en directo, del arranque/parada con un proceso doble y del aviso en Windows
 
-- [B] Traducir antes de hablar
+- [ ] Traducir antes de hablar
   criterio: opción por perfil «Traducir a» (idioma de destino, apagada por defecto); con ella, el texto se traduce antes de leerlo y, si la voz del perfil no es de ese idioma, se usa la primera voz favorita o la primera voz Edge del idioma de destino; servicio por defecto: el traductor web gratuito de Google por HTTPS (urllib, sin clave), y opcional un servidor LibreTranslate con URL y clave propias en Ajustes; si la traducción falla (sin red, error, límite) se lee el texto original y se avisa una sola vez; las etiquetas [voice:]/[pause:]/[sound:]/[effect:] y los nombres del diccionario de pronunciación no se traducen; caché en memoria de las últimas traducciones; tests con un servidor HTTP doble (éxito, error y sin red), de las etiquetas preservadas y de la elección de voz
 
 - [x] Control desde el móvil
@@ -199,7 +199,7 @@ rechazo. Las pruebas usan dobles: nada de audio real, red real ni `pactl`.
 - [x] Lector de chat
   criterio: modo «Lector de chat» (apagado por defecto) con una API local en el mismo servidor del móvil (`POST /api/chat` con autor y texto, mismo código de acceso) para que otras herramientas (un bot de Discord, ARGUS, Streamer.bot, un script) envíen mensajes a leer; cada autor recibe una voz fija elegida de una lista configurable (o la del perfil), opción de decir «Autor dice:» antes; filtros configurables: longitud máxima, quitar enlaces y emojis (limpiar_texto), palabras bloqueadas, autores ignorados y máximo de mensajes en cola (los sobrantes se descartan con un contador visible); el botón Callar vacía también la cola del chat; Ajustes muestra un ejemplo con curl; tests de la API, la asignación estable de voces y cada filtro
 
-- [B] Documentación de la FASE 8
+- [ ] Documentación de la FASE 8
   criterio: README.md y README.es.md explican Voz en vivo (y que en Windows aún no está), Traducir, Control desde el móvil (con aviso de usarlo solo en redes de confianza) y Lector de chat (con el ejemplo de curl); CONTEXTO.md con los módulos nuevos; textos nuevos de la interfaz en inglés con `t()` y su traducción en el catálogo español
 
 Verificación manual:
