@@ -158,6 +158,11 @@ class PerfilesMixin:
         self.voice_lab_button.pack(side="left", padx=(6, 0))
         self.avatar_button = self._btn(tools, t("Avatar"), self.open_avatar)
         self.avatar_button.pack(side="left", padx=(6, 0))
+        self.live_voice_button = self._btn(tools, "", self.toggle_live_voice,
+                                           tooltip=t("Your microphone with effects, in real time"))
+        self.live_voice_button.pack(side="left", padx=(6, 0))
+        self._reg(self.live_voice_button, lambda w: self._paint_live_voice_button())
+        self.live_voice_var.trace_add("write", lambda *_: self._paint_live_voice_button())
         self._btn(parent, t("Translate to…"), self._profile_translation).pack(side="left", padx=4)
         self._refresh_profiles()
 

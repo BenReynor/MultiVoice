@@ -27,6 +27,13 @@ _ES = {
         "Instala paplay para enviar la voz sintetizada al micrófono virtual.",
     "Live voice": "Voz en vivo",
     "Edit live effects": "Editar efectos en vivo",
+    "Turn on live voice": "Activar la voz en vivo",
+    "🎙 Live voice": "🎙 Voz en vivo",
+    "🎙 Live voice: on": "🎙 Voz en vivo: activa",
+    "Live voice off": "Voz en vivo desactivada",
+    "Live voice on: speak into your microphone": "Voz en vivo activa: habla por tu micrófono",
+    "Your microphone with effects, in real time": "Tu micrófono con efectos, en tiempo real",
+    "Your real microphone goes through the effects and into MultiVoice's virtual microphone while you talk. In Discord or another app, choose the MultiVoice microphone. Without your own effects it uses the active profile's. You can also turn it on with the 🎙 button in the main window.": "Tu micrófono real pasa por los efectos y llega al micrófono virtual de MultiVoice mientras hablas. En Discord u otra app, elige el micrófono de MultiVoice. Si no eliges efectos propios, usa los del perfil activo. También puedes activarla con el botón 🎙 de la ventana principal.",  # noqa: E501
     "Apply live effects": "Aplicar efectos en vivo",
     "Changing speed changes the duration of the live audio stream.":
         "Cambiar la velocidad altera la duración del audio en directo.",

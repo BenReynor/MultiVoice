@@ -545,7 +545,13 @@ class AjustesMixin:
             else:
                 self.stop_live_voice()
 
-        check = ctk.CTkCheckBox(p, text=t("Live voice"), variable=self.live_voice_var,
+        self._s_titulo(p, t("Live voice"))
+        self._s_etiqueta(p, t("Your real microphone goes through the effects and into MultiVoice's "
+                              "virtual microphone while you talk. In Discord or another app, choose "
+                              "the MultiVoice microphone. Without your own effects it uses the active "
+                              "profile's. You can also turn it on with the 🎙 button in the main window."),
+                         ayuda=True)
+        check = ctk.CTkCheckBox(p, text=t("Turn on live voice"), variable=self.live_voice_var,
                                 command=toggle, font=self.font())
         self._paint_check(check)
         check.pack(anchor="w", padx=24, pady=4)

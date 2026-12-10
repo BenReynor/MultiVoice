@@ -131,6 +131,23 @@ root.after(200, root.quit)
 root.mainloop()
 assert checked == [True, True] and root.pack_slaves() == root_panels
 
+# Main window live voice button: shows the state and starts/stops it
+# without opening Settings first (real_mic_var does not exist yet).
+real_mic_before = app.cfg.get("real_mic_source", "")
+assert app.live_voice_button.cget("text") == t("🎙 Live voice")
+app.toggle_live_voice()                      # no virtual mic here: only a warning
+assert not app.live_voice_var.get() and app.live_voice_button.cget("text") == t("🎙 Live voice")
+with patch.object(mv.voz_vivo, "aviso", lambda mic_ids: ""), \
+        patch.object(mv.virtualmic, "list_real_microphones", lambda: ["mic"]), \
+        patch.object(app.live_voice, "start", lambda *a: None), \
+        patch.object(app, "_poll_live_voice", lambda process: None):
+    app.toggle_live_voice()
+    assert app.live_voice_var.get()
+    assert app.live_voice_button.cget("text") == t("🎙 Live voice: on")
+    app.toggle_live_voice()
+assert not app.live_voice_var.get() and app.live_voice_button.cget("text") == t("🎙 Live voice")
+app.cfg["real_mic_source"] = real_mic_before
+
 app.open_setup()
 wizard = app.setup_wizard
 assert wizard.steps.index == 0
@@ -545,7 +562,7 @@ def find_control(parent, kind, text):
                  if isinstance(w, kind) and w.cget("text") == text), None)
 
 
-live_check = find_control(app.settings_win, ctk.CTkCheckBox, t("Live voice"))
+live_check = find_control(app.settings_win, ctk.CTkCheckBox, t("Turn on live voice"))
 assert not live_check.get() and live_check.cget("state") == "disabled"
 if sys.platform.startswith("linux"):
     app.settings_win.destroy()
@@ -568,7 +585,7 @@ if sys.platform.startswith("linux"):
           patch.object(mv.virtualmic, "list_real_microphones", return_value=["test-mic"]),
           patch.object(app, "live_voice", fake_live)):
         app.open_settings("Audio")
-        live_check = find_control(app.settings_win, ctk.CTkCheckBox, t("Live voice"))
+        live_check = find_control(app.settings_win, ctk.CTkCheckBox, t("Turn on live voice"))
         assert not live_check.get() and live_check.cget("state") == "normal"
         live_check.toggle()
         assert live_check.get() and starts[-1][0] == "test-mic"

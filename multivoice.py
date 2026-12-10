@@ -1574,11 +1574,35 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
             return
 
         self.cfg["real_mic_source"] = source
-        self.real_mic_var.set(False)
+        # Only exists once Settings has been opened (the main window button can start it first).
+        if getattr(self, "real_mic_var", None) is not None:
+            self.real_mic_var.set(False)
         self.live_voice_var.set(True)
         self.live_voice_status.set("")
         self._save_soon()
         self._poll_live_voice(self.live_voice.process)
+
+    def toggle_live_voice(self):
+        """Main window button: turn live voice on or off without opening Settings."""
+        if self.live_voice_var.get():
+            self.stop_live_voice()
+            self.set_status(t("Live voice off"))
+            return
+        warning = voz_vivo.aviso(self.mic_ids)
+        if warning:
+            self.set_status(warning)
+            return
+        self.start_live_voice()
+        self.set_status(t("Live voice on: speak into your microphone") if self.live_voice_var.get()
+                        else self.live_voice_status.get())
+
+    def _paint_live_voice_button(self):
+        button = getattr(self, "live_voice_button", None)
+        if button is None or not button.winfo_exists():
+            return
+        on = self.live_voice_var.get()
+        button.configure(text=t("🎙 Live voice: on") if on else t("🎙 Live voice"))
+        self._paint_button(button, on)
 
     def _poll_live_voice(self, process):
         if process is not self.live_voice.process:
