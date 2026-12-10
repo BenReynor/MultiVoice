@@ -1231,7 +1231,31 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
             self.hint.configure(text=t("✨ Voices available."))
         self._paint_hint()
         self.cfg["voice"] = self.voice_combo.get()
+        self._leave_profile_if_voice_differs()
         self._save_soon()
+
+    def _leave_profile_if_voice_differs(self):
+        """Picking another voice by hand leaves the active profile.
+
+        Its effects used to stay on: a «Robot» profile (robot effect at 85 %)
+        made any newly chosen voice sound extremely deep.
+        """
+        nombre = self.cfg.get("active_profile", "")
+        if not nombre:
+            return
+        perfil = perfiles.cargar(self.cfg, nombre)
+        voz = tts_engine.find_voice(self.voices, perfil["voice"]) if perfil else None
+        if voz is not None and voz["label"] == self.voice_combo.get():
+            return
+        self.cfg["active_profile"] = ""
+        if hasattr(self, "profile_menu"):
+            self._refresh_profiles()
+        if hasattr(self, "status_var") or hasattr(self, "set_status"):
+            try:
+                self.set_status(t("Profile «{name}» deactivated: you chose another voice",
+                                  name=nombre))
+            except (AttributeError, tk.TclError):
+                pass
 
     def current_voice(self):
         label = self.voice_combo.get()
@@ -1464,8 +1488,8 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
         try:
             if len(self.mic_ids) < 2:
                 raise RuntimeError("Virtual microphone unavailable")
-            self.real_mic_id = virtualmic.setup_real_mic(
-                self.cfg.get("real_mic_source", ""), self.cfg.get("real_mic_volume", 100))
+            source = self.cfg.get("real_mic_source", "") or virtualmic.default_microphone()
+            self.real_mic_id = virtualmic.setup_real_mic(source, self.cfg.get("real_mic_volume", 100))
         except (OSError, ValueError, RuntimeError):
             self.real_mic_error = True
 
@@ -1535,7 +1559,7 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
             return
         source = self.cfg.get("real_mic_source")
         if source not in sources:
-            source = sources[0]
+            source = virtualmic.default_microphone(sources)
         raw_mic = self.cfg.get("include_real_mic", False)
         self.cfg["include_real_mic"] = False
         self._apply_real_mic()

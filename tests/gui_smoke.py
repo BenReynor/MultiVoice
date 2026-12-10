@@ -136,6 +136,15 @@ wizard = app.setup_wizard
 assert wizard.steps.index == 0
 wizard.next()
 assert wizard.steps.index == 1
+# The voice step opens the full picker (a dropdown of hundreds of voices
+# picked a random one on mouse release) and shows the chosen voice.
+wizard.pick_voice()
+assert app.voice_selector.winfo_exists()
+otra_voz = next(v for v in app.voices if v["label"] != app.voice_combo.get())
+app.voice_combo.set(otra_voz["label"])
+app._close_voice_selector()
+root.update()
+assert wizard.voice.cget("text") == otra_voz["label"]
 queued_setup = []
 original_setup_enqueue = app.worker.enqueue
 app.worker.enqueue = queued_setup.append
@@ -489,6 +498,15 @@ for sec in app._sections:
     section = app._sections[sec]
     container = section._parent_frame if isinstance(section, ctk.CTkScrollableFrame) else section
     assert container.winfo_manager() == "pack", sec
+app.apply_profile("Robot")
+assert app.cfg["active_profile"] == "Robot"
+# Choosing another voice by hand leaves the profile (its robot effect no longer applies).
+app._on_engine_changed("edge")
+app._on_voice_changed()
+assert app.cfg["active_profile"] == ""
+assert app.build_job("hola")["opts"]["efectos"] == []
+app.apply_profile("Robot")
+assert app.cfg["active_profile"] == "Robot"
 app.apply_profile("Robot")
 app._show_section("Use in other apps")
 app.ptt_profile_entry.delete(0, "end")

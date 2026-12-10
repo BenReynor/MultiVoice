@@ -82,6 +82,23 @@ def list_real_microphones():
         return []
 
 
+def default_microphone(sources=None):
+    """The system's default input if it is a real microphone, else the first one.
+
+    The first one in pactl's list is often the laptop's second internal input
+    (silent), while the user's USB microphone is the system default.
+    """
+    sources = list_real_microphones() if sources is None else sources
+    if not sources:
+        return ""
+    try:
+        result = _pactl("get-default-source")
+        default = result.stdout.strip() if not result.returncode else ""
+    except OSError:
+        default = ""
+    return default if default in sources else sources[0]
+
+
 def setup_real_mic(source, volume):
     """Create an isolated loopback; return its module ID or raise an error."""
     if not source or source == MIC_SOURCE or source.endswith(".monitor"):

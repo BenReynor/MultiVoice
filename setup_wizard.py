@@ -9,6 +9,8 @@ import wave
 import tempfile
 from pathlib import Path
 
+import tkinter as tk
+
 import customtkinter as ctk
 
 import idioma
@@ -51,14 +53,16 @@ def check_microphone(platform=None, runner=subprocess.run, popen=subprocess.Pope
                 wav.writeframes(b''.join(struct.pack('<h', int(10000 * math.sin(2 * math.pi * 440 * i / 48000)))
                                         for i in range(48000)))
             capture = open(Path(tmp) / 'capture.raw', 'w+b')
+            # Low latency: with parec's default buffer nothing reached the file
+            # before it was stopped, so a working microphone tested as silent.
             recorder = popen(['parec', '--device=virtual-sink.monitor', '--format=s16le',
-                              '--rate=48000', '--channels=1'], stdout=capture,
+                              '--rate=48000', '--channels=1', '--latency-msec=20'], stdout=capture,
                              stderr=subprocess.DEVNULL)
             try:
-                time.sleep(0.2)
+                time.sleep(0.3)
                 result = runner(['paplay', '--device=virtual-sink', tone],
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=4)
-                time.sleep(0.2)
+                time.sleep(0.3)
             finally:
                 recorder.terminate()
                 try:
@@ -121,10 +125,10 @@ class SetupWizard:
             self.label(t('The main window language changes when you restart MultiVoice.'))
         elif index == 1:
             self.label(t('Choose a voice and listen to a preview.'))
-            self.voice = ctk.CTkComboBox(self.body, values=[v['label'] for v in self.app.voices], command=self.choose_voice, width=480)  # noqa: E501
-            self.app._paint_menu(self.voice)
-            self.voice.set(self.app.voice_combo.get())
-            self.voice.pack(anchor='w')
+            # The full voice picker (search, language filter): a dropdown with
+            # hundreds of voices covered the screen and the mouse release
+            # picked a random one and closed it.
+            self.voice = self.button(self.app.voice_combo.get() or t('Choose a voice'), self.pick_voice)
             self.button(t('Listen to voice'), self.preview)
         elif index == 2:
             self.label(t('Test the virtual microphone'))
@@ -165,12 +169,30 @@ class SetupWizard:
         self.app._save_soon()
         self.render()
 
-    def choose_voice(self, label):
-        self.app.voice_combo.set(label)
-        self.app._on_voice_changed()
+    def pick_voice(self):
+        try:
+            self.win.grab_release()
+        except tk.TclError:
+            pass
+        self.app.open_voice_selector()
+        selector = getattr(self.app, 'voice_selector', None)
+        if selector is None or not selector.winfo_exists():
+            return
+        selector.transient(self.win)
+        selector.lift()
+        selector.focus_force()
+
+        def closed(event):
+            if event.widget is not selector:
+                return
+            if self.win.winfo_exists():
+                if self.steps.index == 1 and self.voice.winfo_exists():
+                    self.voice.configure(text=self.app.voice_combo.get() or t('Choose a voice'))
+                self.win.lift()
+                self.app._grab(self.win)
+        selector.bind('<Destroy>', closed, add='+')
 
     def preview(self):
-        self.choose_voice(self.voice.get())
         job = self.app.build_job(t('This is a test of my voice.'))
         job['preview'] = True
         self.app.worker.enqueue(job)

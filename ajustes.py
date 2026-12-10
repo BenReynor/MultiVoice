@@ -479,7 +479,7 @@ class AjustesMixin:
         if selected and selected not in sources:
             sources.append(selected)
         if not selected and sources:
-            selected = sources[0]
+            selected = virtualmic.default_microphone(sources)
             self.cfg["real_mic_source"] = selected
         variable = tk.BooleanVar(value=self.cfg.get("include_real_mic", False))
         self.real_mic_var = variable

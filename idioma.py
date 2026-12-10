@@ -404,6 +404,7 @@ _ES = {
     "The profile needs a name": "El perfil necesita un nombre",
     "A profile «{name}» already exists": "Ya existe un perfil «{name}»",
     "🎭 Profile «{name}» applied": "🎭 Perfil «{name}» aplicado",
+    "Profile «{name}» deactivated: you chose another voice": "Perfil «{name}» desactivado: elegiste otra voz",
     "🎭 Profile «{name}» saved": "🎭 Perfil «{name}» guardado",
     "🎭 Profile «{name}» updated": "🎭 Perfil «{name}» actualizado",
     "🎭 Profile renamed to «{name}»": "🎭 Perfil renombrado a «{name}»",
