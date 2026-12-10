@@ -2,6 +2,9 @@ __pycache__/
 *.pyc
 *.pyo
 config.json
+# Cachés que la app crea junto a config.json al ejecutarse desde el código
+edge_voices.json
+audio_cache/
 dist/
 build/
 *.spec

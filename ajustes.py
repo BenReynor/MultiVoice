@@ -27,6 +27,22 @@ if sys.platform.startswith("win"):
 SECCIONES = ("General", "Audio", "Sonido robot", "Atajos", "Use in other apps", "Voices", "Mobile")
 
 
+VOCES_DE_EJEMPLO = 12
+
+
+def voces_de_ejemplo(voices, limite=VOCES_DE_EJEMPLO):
+    """A few voice names for the chat reader, not all of them.
+
+    Listing every voice (14,806 with the robot engine) made a label so tall
+    that X refused to draw it and the app closed when opening Settings.
+    """
+    nombres = ", ".join(v["label"] for v in voices[:limite])
+    if len(voices) > limite:
+        return t("Available voices: {voices}… and {count} more (see the voice picker)",
+                 voices=nombres, count=len(voices) - limite)
+    return t("Available voices: {voices}", voices=nombres)
+
+
 def _titulo_seccion(clave):
     """Nombre traducido de una sección (se evalúa al construir la ventana)."""
     return {"General": t("General"), "Audio": t("Audio"),
@@ -208,8 +224,7 @@ class AjustesMixin:
         ctk.CTkButton(parent, text=t("Save chat settings"), command=self._save_chat).pack(anchor="w", padx=24, pady=8)
         self.chat_dropped_label = self._s_etiqueta(
             parent, t("Chat messages dropped: {count}", count=self.chat_reader.dropped))
-        self._s_etiqueta(parent, t("Available voices: {voices}",
-                                   voices=", ".join(v["label"] for v in self.voices)), True)
+        self._s_etiqueta(parent, voces_de_ejemplo(self.voices), True)
         self.chat_example = self._s_etiqueta(parent, "", True)
         self._mobile_display()
 

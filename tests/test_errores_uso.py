@@ -44,3 +44,11 @@ def test_microfono_por_defecto_es_el_del_sistema(monkeypatch):
     assert virtualmic.default_microphone(fuentes) == 'alsa_input.interno.Mic2'
 
 
+
+
+def test_ajustes_no_lista_miles_de_voces():
+    import ajustes
+    voces = [{'label': f'Voz {i}'} for i in range(14806)]
+    texto = ajustes.voces_de_ejemplo(voces)
+    assert len(texto) < 400 and '14794' in texto
+    assert ajustes.voces_de_ejemplo(voces[:3]).endswith('Voz 0, Voz 1, Voz 2')

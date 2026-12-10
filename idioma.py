@@ -76,6 +76,7 @@ _ES = {
     "Save chat settings": "Guardar ajustes del chat",
     "Chat messages dropped: {count}": "Mensajes de chat descartados: {count}",
     "Available voices: {voices}": "Voces disponibles: {voices}",
+    "Available voices: {voices}… and {count} more (see the voice picker)": "Voces disponibles: {voices}… y {count} más (míralas en el selector de voz)",  # noqa: E501
     "Enter a length from 1 to 2000 and a queue limit from 1 to 1000.":
         "Introduce una longitud de 1 a 2000 y un limite de cola de 1 a 1000.",
     "{author} says: {text}": "{author} dice: {text}",
