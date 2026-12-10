@@ -337,6 +337,29 @@ def _final_audio(source, out_path, normalize=False):
     return out_path
 
 
+def piper_config_compatible(config_path, tmp):
+    """Config the bundled Piper (2023.11.14-2) can load, or None if it already can.
+
+    Voices trained with Piper 1.5 map diphthongs such as "aɪ" to their own
+    phoneme; the old runtime only accepts one codepoint per phoneme and aborts
+    ("Phonemes must be one codepoint"). Without those entries it speaks each
+    sound of the diphthong separately, which still sounds right.
+    """
+    try:
+        with open(config_path, encoding="utf-8") as f:
+            config = json.load(f)
+        mapa = config["phoneme_id_map"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    if not isinstance(mapa, dict) or all(len(k) == 1 for k in mapa):
+        return None
+    config["phoneme_id_map"] = {k: v for k, v in mapa.items() if len(k) == 1}
+    path = os.path.join(tmp, "voice.onnx.json")
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(config, f, ensure_ascii=False)
+    return path
+
+
 def piper_synth(text, voice, out_path):
     model = Path(voice)
     if not model.is_absolute():
@@ -358,8 +381,12 @@ def piper_synth(text, voice, out_path):
         raw = os.path.join(tmp, "speech.wav")
         # Older Piper releases consume one input line at a time.
         sentence = text.replace("\r", " ").replace("\n", " ") + "\n"
+        command = [binary, "-m", str(model.resolve()), "-f", raw]
+        compatible = piper_config_compatible(str(model.resolve()) + ".json", tmp)
+        if compatible:
+            command += ["-c", compatible]
         result = _run(
-            [binary, "-m", str(model.resolve()), "-f", raw],
+            command,
             input=sentence, encoding="utf-8", errors="replace", timeout=120, env=env,
             creationflags=subprocess.CREATE_NO_WINDOW if platform_utils.IS_WIN else 0)
         if result.returncode:

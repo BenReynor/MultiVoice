@@ -10,6 +10,16 @@ import piper_local as piper
 from idioma import t
 
 
+def primero_mi_idioma(voice, language):
+    """Sort key: downloaded voices, then those in the app's language, then the rest.
+
+    The list started with Afrikaans and that row was preselected, so pressing
+    «Select voice» downloaded a 73 MB voice nobody asked for.
+    """
+    mine = voice["id"].split("_")[0].casefold() == str(language).split("-")[0].casefold()
+    return (not piper.is_model(piper.model_path(voice["id"])), not mine, voice["label"])
+
+
 class PiperMixin:
     _piper_cancel = None
     _piper_catalogue = None
@@ -181,8 +191,9 @@ class PiperMixin:
         def filter_voices(*_):
             query = search.get().casefold().split()
             rows.delete(0, tk.END)
-            shown[:] = [v for v in voices.values()
-                        if all(word in v["label"].casefold() for word in query)]
+            shown[:] = sorted((v for v in voices.values()
+                               if all(word in v["label"].casefold() for word in query)),
+                              key=lambda v: primero_mi_idioma(v, self.cfg.get("language", "")))
             for voice in shown:
                 state = t("Downloaded") if voice["id"] in installed else t("Requires download")
                 rows.insert(tk.END, f"{voice['label']}  ·  {state}")

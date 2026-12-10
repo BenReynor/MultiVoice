@@ -52,3 +52,26 @@ def test_ajustes_no_lista_miles_de_voces():
     texto = ajustes.voces_de_ejemplo(voces)
     assert len(texto) < 400 and '14794' in texto
     assert ajustes.voces_de_ejemplo(voces[:3]).endswith('Voz 0, Voz 1, Voz 2')
+
+
+def test_piper_adapta_voces_de_piper_nuevo(tmp_path):
+    import json
+
+    import tts_engine
+    config = tmp_path / 'voz.onnx.json'
+    config.write_text(json.dumps({'phoneme_id_map': {'a': [1], 'ɪ': [2], 'aɪ': [3]}, 'x': 1}))
+    ruta = tts_engine.piper_config_compatible(str(config), str(tmp_path))
+    assert json.loads(open(ruta).read()) == {'phoneme_id_map': {'a': [1], 'ɪ': [2]}, 'x': 1}
+    config.write_text(json.dumps({'phoneme_id_map': {'a': [1]}}))
+    assert tts_engine.piper_config_compatible(str(config), str(tmp_path)) is None
+    assert tts_engine.piper_config_compatible(str(tmp_path / 'no.json'), str(tmp_path)) is None
+
+
+def test_piper_muestra_primero_las_voces_de_mi_idioma(monkeypatch):
+    import piper_ui
+    monkeypatch.setattr(piper_ui.piper, 'is_model', lambda path: 'it_IT' in str(path))
+    voces = [{'id': i, 'label': i} for i in ('af_ZA-google-medium', 'es_MX-ald-medium',
+                                              'es_ES-davefx-medium', 'it_IT-paola-medium')]
+    orden = [v['id'] for v in sorted(voces, key=lambda v: piper_ui.primero_mi_idioma(v, 'es'))]
+    assert orden == ['it_IT-paola-medium', 'es_ES-davefx-medium', 'es_MX-ald-medium',
+                     'af_ZA-google-medium']
