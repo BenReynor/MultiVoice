@@ -93,8 +93,9 @@ app = mv.TTSApp(root, progreso=_avance)
 assert len(pasos) >= 5 and pasos[-1][1] == 1.0, pasos
 assert [f for _, f in pasos] == sorted(f for _, f in pasos), "la barra retrocede"
 assert carga.barra.get() == 1.0
-carga.cerrar()
-root.deiconify()
+mv.mostrar_sin_parpadeo(root, carga)   # the loader stays until the window is drawn
+assert not carga.win.winfo_exists() and root.winfo_viewable()
+assert float(root.attributes("-alpha")) == 1.0
 update_title = t("A new version is available: {version}", version=release["version"])
 
 
@@ -139,13 +140,32 @@ app.toggle_live_voice()                      # no virtual mic here: only a warni
 assert not app.live_voice_var.get() and app.live_voice_button.cget("text") == t("🎙 Live voice")
 with patch.object(mv.voz_vivo, "aviso", lambda mic_ids: ""), \
         patch.object(mv.virtualmic, "list_real_microphones", lambda: ["mic"]), \
-        patch.object(app.live_voice, "start", lambda *a: None), \
+        patch.object(app.live_voice, "start", lambda *a, **k: None), \
         patch.object(app, "_poll_live_voice", lambda process: None):
     app.toggle_live_voice()
     assert app.live_voice_var.get()
     assert app.live_voice_button.cget("text") == t("🎙 Live voice: on")
     app.toggle_live_voice()
 assert not app.live_voice_var.get() and app.live_voice_button.cget("text") == t("🎙 Live voice")
+# Speak with the profile's voice: without a model it explains what is missing;
+# with one, it starts recognition instead of the effects chain.
+started = []
+with patch.object(mv.voz_vivo, "aviso", lambda mic_ids: ""), \
+        patch.object(mv.virtualmic, "list_real_microphones", lambda: ["mic"]), \
+        patch.object(app, "live_mode", lambda: "dictado"), \
+        patch.object(app.live_voice, "start", lambda *a, **k: started.append("effects")), \
+        patch.object(app.dictation, "start", lambda *a, **k: started.append("dictation")), \
+        patch.object(app, "_poll_live_voice", lambda process: None):
+    with patch.object(mv.dictado, "model_path", lambda language, root=None: None):
+        app.toggle_live_voice()
+        assert not app.live_voice_var.get() and started == []
+    with patch.object(mv.dictado, "disponible", lambda: True), \
+            patch.object(mv.dictado, "model_path", lambda language, root=None: Path("model")), \
+            patch.object(mv.dictado, "idioma_modelo", lambda language: "es"):
+        app.toggle_live_voice()
+        assert app.live_voice_var.get() and started == ["dictation"]
+        app.toggle_live_voice()
+assert not app.live_voice_var.get()
 app.cfg["real_mic_source"] = real_mic_before
 
 app.open_setup()
@@ -568,7 +588,7 @@ if sys.platform.startswith("linux"):
     app.settings_win.destroy()
     starts = []
 
-    def start_live(source, chain, volume):
+    def start_live(source, chain, volume, listen=False):
         starts.append((source, chain, volume))
         fake_live.process = SimpleNamespace(poll=lambda: None)
 

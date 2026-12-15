@@ -56,6 +56,7 @@ from idioma import t
 from selector_voz import SelectorVozMixin, VoiceButton
 from piper_ui import PiperMixin
 from virtualmic import setup_virtual_mic, teardown_virtual_mic
+import dictado
 import virtualmic
 import voz_vivo
 
@@ -548,6 +549,7 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
         self.real_mic_id = None
         self.real_mic_error = False
         self.live_voice = voz_vivo.VozVivo()
+        self.dictation = dictado.Dictado()
         self.live_voice_var = tk.BooleanVar(master=root, value=False)
         self.live_voice_status = tk.StringVar(master=root)
         self.live_effects = None
@@ -1551,6 +1553,23 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
         profile = perfiles.cargar(self.cfg, self.cfg.get("active_profile", "")) or {}
         return voz_vivo.cadena_compatible(profile.get("efectos", []))
 
+    def live_mode(self):
+        """'dictado' reads what you say with the profile's voice; 'efectos' changes your voice."""
+        profile = perfiles.cargar(self.cfg, self.cfg.get("active_profile", "")) or {}
+        return "dictado" if profile.get("live_mode") == "dictado" else "efectos"
+
+    def _dictation_model(self):
+        """Installed speech model for the active voice's language (or an error message)."""
+        if not dictado.disponible():
+            return None, t("Speech recognition is not installed (Python package «vosk»).")
+        language = dictado.idioma_modelo(traduccion.idioma_voz(self.current_voice()))
+        if not language:
+            return None, t("There is no speech recognition model for this voice's language.")
+        path = dictado.model_path(language)
+        if path is None:
+            return None, t("Download the speech recognition model in Settings → Live voice.")
+        return path, ""
+
     def start_live_voice(self):
         sources = virtualmic.list_real_microphones()
         if not sources:
@@ -1560,13 +1579,27 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
         source = self.cfg.get("real_mic_source")
         if source not in sources:
             source = virtualmic.default_microphone(sources)
+        dictation = self.live_mode() == "dictado"
+        model = None
+        if dictation:
+            model, error = self._dictation_model()
+            if model is None:
+                self.stop_live_voice()
+                self.live_voice_status.set(error)
+                return
         raw_mic = self.cfg.get("include_real_mic", False)
         self.cfg["include_real_mic"] = False
         self._apply_real_mic()
         try:
-            self.live_voice.start(source, self.live_voice_effects(),
-                                  self.cfg.get("real_mic_volume", 100))
-        except (OSError, ValueError):
+            if dictation:
+                self.live_voice.stop()
+                self.dictation.start(source, model, paused=self._dictation_paused)
+            else:
+                self.dictation.stop()
+                self.live_voice.start(source, self.live_voice_effects(),
+                                      self.cfg.get("real_mic_volume", 100),
+                                      listen=self.cfg.get("live_listen", False))
+        except (OSError, ValueError, RuntimeError):
             self.stop_live_voice()
             self.cfg["include_real_mic"] = raw_mic
             self._apply_real_mic()
@@ -1580,7 +1613,12 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
         self.live_voice_var.set(True)
         self.live_voice_status.set("")
         self._save_soon()
-        self._poll_live_voice(self.live_voice.process)
+        self._poll_live_voice(self.dictation.process if dictation else self.live_voice.process)
+
+    def _dictation_paused(self):
+        """Ignore the microphone while MultiVoice speaks through the speakers (no echo loops)."""
+        worker = self.worker
+        return bool(self.cfg.get("listen_self", False) and (worker.busy or worker.procs))
 
     def toggle_live_voice(self):
         """Main window button: turn live voice on or off without opening Settings."""
@@ -1593,8 +1631,10 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
             self.set_status(warning)
             return
         self.start_live_voice()
-        self.set_status(t("Live voice on: speak into your microphone") if self.live_voice_var.get()
-                        else self.live_voice_status.get())
+        on_message = (t("Live voice on: what you say is read with the profile's voice")
+                      if self.live_mode() == "dictado"
+                      else t("Live voice on: speak into your microphone"))
+        self.set_status(on_message if self.live_voice_var.get() else self.live_voice_status.get())
 
     def _paint_live_voice_button(self):
         button = getattr(self, "live_voice_button", None)
@@ -1605,10 +1645,20 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
         self._paint_button(button, on)
 
     def _poll_live_voice(self, process):
-        if process is not self.live_voice.process:
+        if process is None or process not in (self.live_voice.process, self.dictation.process):
             return
+        while process is self.dictation.process:
+            try:
+                text = self.dictation.frases.get_nowait()
+            except queue.Empty:
+                break
+            job = self.build_job(text)
+            job["queue"] = True
+            self.worker.enqueue(job)
+            self.set_status(t("🗣 «{text}»", text=text))
         if process.poll() is None:
-            self.root.after(500, self._poll_live_voice, process)
+            self.root.after(200 if process is self.dictation.process else 500,
+                            self._poll_live_voice, process)
             return
         self.stop_live_voice()
         message = t("Live voice stopped. Check FFmpeg and the audio server.")
@@ -1619,6 +1669,9 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
         live = getattr(self, "live_voice", None)
         if live:
             live.stop()
+        dictation = getattr(self, "dictation", None)
+        if dictation:
+            dictation.stop()
         variable = getattr(self, "live_voice_var", None)
         if variable:
             variable.set(False)
@@ -1656,6 +1709,32 @@ class TTSApp(PiperMixin, SelectorVozMixin, PackMixin, AjustesMixin, BibliotecaMi
         self.root.destroy()
 
 
+def mostrar_sin_parpadeo(root, carga, pasadas=6):
+    """Show the main window only once it is fully drawn.
+
+    customtkinter draws its widgets when the window is mapped, so a plain
+    deiconify showed the controls appearing one by one. The window is mapped
+    transparent while the loading screen stays on top, drawn, and then shown.
+    """
+    try:
+        root.attributes("-alpha", 0.0)
+        transparente = True
+    except tk.TclError:
+        transparente = False
+    root.deiconify()
+    for _ in range(pasadas):
+        root.update_idletasks()
+        root.update()
+    if transparente:
+        try:
+            root.attributes("-alpha", 1.0)
+        except tk.TclError:
+            pass
+    carga.cerrar()
+    root.lift()
+    root.focus_force()
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     # Instancia única: si ya hay una abierta se le avisa y se sale
@@ -1676,8 +1755,7 @@ def main(argv=None):
     root.withdraw()
     carga = PantallaCarga(root)
     app = TTSApp(root, progreso=carga.paso)
-    carga.cerrar()
-    root.deiconify()
+    mostrar_sin_parpadeo(root, carga)
     app.iniciar_instancia(servidor, pendientes)
     root.mainloop()
 

@@ -43,25 +43,32 @@ def aviso(mic_ids, platform=None):
     return ''
 
 
-def comando(source, chain, volume=100, executable='ffmpeg'):
+def comando(source, chain, volume=100, executable='ffmpeg', listen=False):
+    """FFmpeg command for live voice; with `listen`, also to your speakers or headphones."""
     if not source or source == virtualmic.MIC_SOURCE or source.endswith('.monitor'):
         raise ValueError('Invalid microphone')
     filters = efectos.cadena(cadena_compatible(chain))
     filters = ','.join(filter(None, (filters, f'volume={max(0, min(100, int(volume)))/100:.2f}')))
-    return [executable, '-hide_banner', '-loglevel', 'error', '-nostdin',
-            '-fflags', 'nobuffer', '-f', 'pulse', '-fragment_size', '960',
-            '-i', source, '-af', filters, '-flush_packets', '1',
-            '-f', 'pulse', '-device', virtualmic.MIC_SINK,
-            '-buffer_duration', '30', 'MultiVoice live voice']
+    head = [executable, '-hide_banner', '-loglevel', 'error', '-nostdin',
+            '-fflags', 'nobuffer', '-f', 'pulse', '-fragment_size', '960', '-i', source]
+    to_virtual = ['-flush_packets', '1', '-f', 'pulse', '-device', virtualmic.MIC_SINK,
+                  '-buffer_duration', '30', 'MultiVoice live voice']
+    if not listen:
+        return head + ['-af', filters] + to_virtual
+    # One capture, two outputs: the virtual microphone and the default output device.
+    return head + ['-filter_complex', f'[0:a]{filters},asplit=2[mic][ear]',
+                   '-map', '[mic]'] + to_virtual + [
+                   '-map', '[ear]', '-flush_packets', '1', '-f', 'pulse',
+                   '-buffer_duration', '30', 'MultiVoice live voice (listening)']
 
 
 class VozVivo:
     def __init__(self):
         self.process = None
 
-    def start(self, source, chain, volume=100):
+    def start(self, source, chain, volume=100, listen=False):
         self.stop()
-        self.process = subprocess.Popen(comando(source, chain, volume),
+        self.process = subprocess.Popen(comando(source, chain, volume, listen=listen),
                                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                         stderr=subprocess.DEVNULL)
 

@@ -3,7 +3,9 @@
 Estilo Discord: columna de secciones a la izquierda, contenido a la derecha.
 Todos los colores salen de la paleta del tema (`self._col`).
 """
+import queue
 import sys
+import threading
 import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox
@@ -12,6 +14,7 @@ import customtkinter as ctk
 
 import atajo
 import idioma
+import perfiles
 import piper_local
 import pulsar_hablar
 import virtualmic
@@ -566,10 +569,122 @@ class AjustesMixin:
 
         edit_button = self._btn(p, t("Edit live effects"), edit)
         edit_button.pack(anchor="w", padx=24, pady=4)
+        self._build_live_mode(p)
+        listen = tk.BooleanVar(value=bool(self.cfg.get("live_listen", False)))
+
+        def toggle_listen():
+            self.cfg["live_listen"] = listen.get()
+            self._save_soon()
+            if self.live_voice_var.get():
+                self.start_live_voice()
+
+        listen_check = ctk.CTkCheckBox(p, text=t("Hear myself (effects mode)"), variable=listen,
+                                       command=toggle_listen, font=self.font())
+        self._paint_check(listen_check)
+        listen_check.pack(anchor="w", padx=24, pady=4)
+        self._s_etiqueta(p, t("Plays your changed voice on your speakers or headphones as well. "
+                              "Use headphones so the microphone does not pick it up. In "
+                              "«speak with the profile's voice» mode use «Hear myself» in the main "
+                              "window instead."), ayuda=True)
         status = ctk.CTkLabel(p, textvariable=self.live_voice_status, anchor="w",
                               justify="left", wraplength=420, font=self.font(),
                               text_color=self._col("--text-2"))
         status.pack(fill="x", padx=24)
+
+    def _build_live_mode(self, p):
+        """Live voice mode of the active profile, and its speech recognition model."""
+        import dictado
+        import traduccion
+        modes = {"efectos": t("Change my voice with effects"),
+                 "dictado": t("Speak with the profile's voice (speech to text)")}
+        self._s_etiqueta(p, t("Mode (saved in the active profile)"))
+        name = self.cfg.get("active_profile", "")
+        status = ctk.CTkLabel(p, text="", anchor="w", justify="left", wraplength=420,
+                              font=self.font(), text_color=self._col("--text-2"))
+
+        def refresh():
+            if not dictado.disponible():
+                status.configure(text=t("Speech recognition is not installed (Python package «vosk»)."))
+                download.configure(state="disabled")
+                return
+            language = dictado.idioma_modelo(traduccion.idioma_voz(self.current_voice()))
+            if not language:
+                status.configure(text=t("There is no speech recognition model for this voice's language."))
+                download.configure(state="disabled")
+            elif dictado.model_path(language):
+                status.configure(text=t("Speech recognition model installed ({language}).",
+                                        language=language))
+                download.configure(state="disabled")
+            else:
+                size = dictado.MODELOS[language][1] // 1_000_000
+                status.configure(text=t("Speech recognition model needed ({language}, {size} MB).",
+                                        language=language, size=size))
+                download.configure(state="normal")
+
+        def choose(label):
+            mode = next(key for key, text in modes.items() if text == label)
+            profile = perfiles.cargar(self.cfg, self.cfg.get("active_profile", ""))
+            if profile is None:
+                menu.set(modes["efectos"])
+                status.configure(text=t("Select a profile first"))
+                return
+            if mode == "dictado":
+                profile["live_mode"] = "dictado"
+            else:
+                profile.pop("live_mode", None)
+            perfiles.guardar(self.cfg, self.cfg["active_profile"], profile)
+            self._save_soon()
+            if self.live_voice_var.get():
+                self.start_live_voice()
+
+        def install():
+            language = dictado.idioma_modelo(traduccion.idioma_voz(self.current_voice()))
+            if not language:
+                return
+            download.configure(state="disabled")
+            results = queue.Queue()
+
+            def progress(count, total):
+                results.put(("progress", count * 100 // total if total else 0))
+
+            def run():
+                try:
+                    dictado.install_model(language, progress=progress)
+                    results.put(("done", ""))
+                except Exception as error:  # shown to the user, never raised in the UI thread
+                    results.put(("error", str(error)))
+
+            def poll():
+                if not status.winfo_exists():
+                    return
+                while not results.empty():
+                    kind, value = results.get_nowait()
+                    if kind == "progress":
+                        status.configure(text=t("Downloading… {percent}%", percent=value))
+                    elif kind == "done":
+                        refresh()
+                        return
+                    else:
+                        status.configure(text=t("Download failed: {error}", error=value))
+                        download.configure(state="normal")
+                        return
+                status.after(150, poll)
+
+            threading.Thread(target=run, daemon=True).start()
+            poll()
+
+        menu = ctk.CTkOptionMenu(p, values=list(modes.values()), command=choose, font=self.font())
+        self._paint_menu(menu)
+        profile = perfiles.cargar(self.cfg, name) or {}
+        menu.set(modes["dictado" if profile.get("live_mode") == "dictado" else "efectos"])
+        menu.pack(anchor="w", padx=24, pady=4)
+        self._s_etiqueta(p, t("With speech to text, MultiVoice listens to each phrase you say and "
+                              "reads it with the profile's voice (1–2 seconds later). It works "
+                              "offline once the model is downloaded."), ayuda=True)
+        download = self._btn(p, t("Download speech recognition model"), install)
+        download.pack(anchor="w", padx=24, pady=4)
+        status.pack(fill="x", padx=24)
+        refresh()
 
     def _build_push_to_talk(self, p):
         self._s_etiqueta(p, t("Push-to-talk key"))

@@ -65,6 +65,8 @@ def normalizar(datos):
         resultado["efectos"] = []
     if isinstance(datos.get("push_to_talk_key"), str):
         resultado["push_to_talk_key"] = datos["push_to_talk_key"].strip()
+    if datos.get("live_mode") == "dictado":
+        resultado["live_mode"] = "dictado"
     return resultado
 
 
@@ -210,6 +212,7 @@ class PerfilesMixin:
         return {
             **({"avatar": anterior["avatar"]} if "avatar" in anterior else {}),
             **({"efectos": anterior["efectos"]} if "efectos" in anterior else {}),
+            **({"live_mode": anterior["live_mode"]} if "live_mode" in anterior else {}),
             "engine": self.current_engine, "voice": v["label"],
             "rate": self.sliders["rate"].get(),
             "pitch": self.sliders["pitch"].get(),

@@ -5,3 +5,4 @@ sounddevice>=0.4; sys_platform != "linux"
 customtkinter>=5.2
 pillow>=10
 pynput>=1.7; sys_platform == "win32" or sys_platform == "linux"
+vosk>=0.3.45

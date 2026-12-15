@@ -27,6 +27,35 @@ _ES = {
         "Instala paplay para enviar la voz sintetizada al micrófono virtual.",
     "Live voice": "Voz en vivo",
     "Edit live effects": "Editar efectos en vivo",
+    "Hear myself (effects mode)": "Escucharme (modo efectos)",
+    ("Plays your changed voice on your speakers or headphones as well. Use headphones so the "
+     "microphone does not pick it up. In «speak with the profile's voice» mode use «Hear myself» "
+     "in the main window instead."):
+        "Reproduce también tu voz cambiada en tus altavoces o auriculares. Usa auriculares para que el "
+        "micrófono no la capte. En el modo «hablar con la voz del perfil» usa «Escucharme» de la "
+        "ventana principal.",
+    "Change my voice with effects": "Cambiar mi voz con efectos",
+    "Speak with the profile's voice (speech to text)": "Hablar con la voz del perfil (voz a texto)",
+    "Mode (saved in the active profile)": "Modo (se guarda en el perfil activo)",
+    "Speech recognition is not installed (Python package «vosk»).":
+        "El reconocimiento de voz no está instalado (paquete de Python «vosk»).",
+    "There is no speech recognition model for this voice's language.":
+        "No hay modelo de reconocimiento de voz para el idioma de esta voz.",
+    "Speech recognition model installed ({language}).": "Modelo de reconocimiento de voz instalado ({language}).",
+    "Speech recognition model needed ({language}, {size} MB).":
+        "Falta el modelo de reconocimiento de voz ({language}, {size} MB).",
+    "Downloading… {percent}%": "Descargando… {percent}%",
+    "Download failed: {error}": "Falló la descarga: {error}",
+    ("With speech to text, MultiVoice listens to each phrase you say and reads it with the "
+     "profile's voice (1–2 seconds later). It works offline once the model is downloaded."):
+        "Con voz a texto, MultiVoice escucha cada frase que dices y la lee con la voz del perfil "
+        "(1–2 segundos después). Funciona sin internet una vez descargado el modelo.",
+    "Download speech recognition model": "Descargar modelo de reconocimiento de voz",
+    "Download the speech recognition model in Settings → Live voice.":
+        "Descarga el modelo de reconocimiento de voz en Ajustes → Voz en vivo.",
+    "Live voice on: what you say is read with the profile's voice":
+        "Voz en vivo activa: lo que dices se lee con la voz del perfil",
+    "🗣 «{text}»": "🗣 «{text}»",
     "Turn on live voice": "Activar la voz en vivo",
     "🎙 Live voice": "🎙 Voz en vivo",
     "🎙 Live voice: on": "🎙 Voz en vivo: activa",

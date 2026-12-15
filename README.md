@@ -138,6 +138,13 @@ FFmpeg with PulseAudio input and output support, and `paplay` (or `pw-play`
 with PipeWire). Live voice is off by default and is not yet available on
 Windows. **Stop** also turns off Live voice.
 
+Each profile's **Mode** chooses what Live voice does: *Change my voice with
+effects* (above) or *Speak with the profile's voice (speech to text)*: MultiVoice
+recognises each phrase you say with Vosk, offline, and reads it with the
+profile's voice 1–2 seconds later. The recognition model (about 40 MB; Spanish,
+English, Portuguese or French) is downloaded from the same section.
+**Hear myself (effects mode)** also plays your changed voice on your headphones.
+
 Select a voice profile and use **Translate to…** to enter a target language code,
 such as `es` for Spanish. Leave it empty to disable translation. If the profile's
 voice speaks a different language, MultiVoice tries a favorite voice in the

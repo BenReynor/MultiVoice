@@ -138,6 +138,14 @@ sistema con entrada y salida PulseAudio y `paplay` (o `pw-play` con PipeWire).
 Está apagada por defecto y aún no está disponible en Windows. **Callar**
 también apaga Voz en vivo.
 
+El **Modo** de cada perfil elige qué hace Voz en vivo: *Cambiar mi voz con
+efectos* (lo anterior) o *Hablar con la voz del perfil (voz a texto)*: MultiVoice
+reconoce cada frase que dices con Vosk, sin internet, y la lee con la voz del
+perfil 1–2 segundos después. El modelo de reconocimiento (unos 40 MB, español,
+inglés, portugués o francés) se descarga desde ese mismo apartado.
+**Escucharme (modo efectos)** reproduce también tu voz cambiada en tus
+auriculares.
+
 Selecciona un perfil de voz y usa **Traducir a…** para introducir un código de
 idioma, por ejemplo `en` para inglés. Déjalo vacío para desactivar la traducción.
 Si la voz del perfil habla otro idioma, MultiVoice busca primero una voz
